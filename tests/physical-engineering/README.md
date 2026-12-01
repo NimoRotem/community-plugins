@@ -22,7 +22,7 @@ reproduction with independent CAD state. That automated reproduction uses the
 prepared test runtime. It does not establish a fresh dependency installation or
 prove that an installed Codex session loaded the skills and CAD tools.
 
-The complete assembly suite builds the Whoop 65 from a copied package and reproduces it after removing that copy. A second lifecycle starts with an editable sensor enclosure, changes its identity, includes a board attachment and rebuilds from the delivery. Negative cases exercise shifted PCB geometry, incorrect fastener quantities, exchanged coupons, altered workbook cells and missing local links.
+The complete assembly suite builds the Whoop 65 from a copied package and reproduces it after removing that copy. A second lifecycle starts with an editable sensor enclosure, changes its identity, includes a board attachment and rebuilds from the delivery. A third executes the blank-workspace gauge walkthrough directly from the installed instructions. Rebuilds remeasure the baseline and compare named, placed solids in the assembly and component STEP files. Negative cases cover an unreadable baseline with a refreshed checksum, an equal-volume moved bore, shifted PCB geometry, incorrect counts and stock quantities, incorrect print poses, exchanged coupons, altered workbook cells and missing local links. Opening the workbook or browsing the folder in Finder must leave verification usable.
 
 Python tests under `unit/`, `integration/` and `security/` need package
 `__init__.py` files so unittest discovery includes them. Keep every automated

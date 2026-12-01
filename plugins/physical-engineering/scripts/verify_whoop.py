@@ -19,7 +19,7 @@ from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
 from OCP.TopAbs import TopAbs_REVERSED
 
 sys.dont_write_bytecode = True
-from verify_assembly import bounds, check_print as shared_check_print, glb_bounds, nodes, numbers
+from verify_assembly import bounds, check_component, check_print as shared_check_print, glb_bounds, nodes, numbers
 
 CORNERS = {"FL": "CCW", "FR": "CW", "RL": "CW", "RR": "CCW"}
 COMPONENTS = {
@@ -268,21 +268,7 @@ def verify(folder):
         check("glb-assembly", error <= .15, {"named_meshes": len(preview), "max_bounds_drift_mm": round(error, 4)},
               "Indexed triangles for every STEP leaf, installed world bounds within 0.15 mm")
         for name, label in COMPONENTS.items():
-            ref = parts[(label,)]
-            exported = bd.import_step(source(f"components/{name}.step"))
-            exported_solids, assembled_solids = exported.solids(), ref.solids()
-            # build123d Compound.volume can omit nested children on a STEP wrapper.
-            # The OCC solid iterator includes every actual solid occurrence.
-            count = len(exported_solids)
-            volume = sum(s.volume for s in exported_solids)
-            volume_error = abs(volume - sum(s.volume for s in assembled_solids))
-            bounds_error = float(np.max(abs(bounds(exported) - bounds(ref))))
-            valid = exported.is_valid and ref.is_valid
-            check(f"component-{name}", count == len(assembled_solids) and count > 0 and valid and
-                  volume_error < .01 and bounds_error < .01,
-                  {"solid_count": count, "valid": valid, "volume_mm3": round(volume, 3),
-                   "max_bounds_error_mm": round(bounds_error, 4), "volume_difference_mm3": round(volume_error, 4)},
-                  "Valid component with the assembled solid count, world bounds within 0.01 mm and volume within 0.01 mm³")
+            check_component(source(f"components/{name}.step"), parts[(label,)], check)
         for name in PRINTS:
             check_print(source(f"print/{name}.stl"), parts.get((COMPONENTS.get(name),)), check)
         report["status"] = "pass" if all(c["status"] == "pass" for c in report["checks"]) else "fail"

@@ -19,8 +19,11 @@ REQUIRED = {'assembly.step', 'assembly.glb', 'preview.png', 'viewer.html', 'bom.
             'bom.xlsx', 'boards.md', 'measurements.json', 'rebuild.sh', 'README.md',
             'source/design/assembly.json'}
 SCRIPTS = ('engineering.py', 'cad_backend.py', 'assembly.py', 'verify_assembly.py', 'verify_geometry.py',
+           'compare_assembly.py',
            'rebuild_assembly.sh', 'requirements.txt')
 RECIPE_FILES = ('assembly.json', 'handoff.md', 'boards.md', 'catalog/parts.csv')
+GENERATED = {RECEIPT, 'boards', 'boards.md', 'bom.csv', 'bom.xlsx', 'viewer.html',
+             'preview.png', 'measurements.json', 'README.md', 'rebuild.sh'}
 
 
 def configuration(recipe):
@@ -92,6 +95,15 @@ def source_copy(recipe, destination, method):
         shutil.copyfile(PACKAGE / name, destination / name)
 
 
+def unmanaged_sidecars(root, managed, *, workbook=False):
+    """Ignore only regular, untracked files created by Finder or by opening the BOM."""
+    candidates = list(root.rglob('.DS_Store'))
+    if workbook:
+        candidates.append(root / '~$bom.xlsx')
+    return {p.relative_to(root).as_posix() for p in candidates
+            if not p.is_symlink() and p.is_file() and p.relative_to(root).as_posix() not in managed}
+
+
 def inspect_receipt(output):
     receipt = read_json(relative(output, RECEIPT))
     if (receipt.get('schema') != 2 or receipt.get('status') != 'pass'
@@ -99,8 +111,8 @@ def inspect_receipt(output):
         raise Refused('Expected a complete assembly handoff manifest')
     # Finder and Excel can add these files merely by opening a delivered folder.
     # Validate every managed artifact even if a sidecar happens to share its name.
-    sidecars = {p.relative_to(output).as_posix() for p in output.rglob('.DS_Store') if p.is_file()}
-    verify_hashes(output, receipt['sha256'], exact=True, exclude=sidecars | {RECEIPT, '~$bom.xlsx'})
+    sidecars = unmanaged_sidecars(output, receipt['sha256'], workbook=True)
+    verify_hashes(output, receipt['sha256'], exact=True, exclude=sidecars | {RECEIPT})
     if configuration(output / 'source/design')['id'] != receipt.get('design'):
         raise Refused('The manifest and recipe refer to different designs')
     return receipt
@@ -155,20 +167,27 @@ def check_destination(output):
         raise Refused('Choose a new or empty output directory. The existing handoff is preserved.')
 
 
-def compare(baseline, rebuilt):
+def compare(baseline, rebuilt, runtime, env):
     previous = inspect_receipt(baseline)
     if check_report(baseline / 'measurements.json')['checks'] != check_report(rebuilt / 'measurements.json')['checks']:
         raise Refused('Rebuilt assembly differs from the baseline measurements')
-    stable_exports = ['assembly.glb', 'viewer.html', 'preview.png', 'bom.xlsx', 'bom.csv', 'boards.md']
-    stable_exports.extend(name for name in previous['sha256'] if name.startswith('print/'))
-    for name in stable_exports:
-        if previous['sha256'][name] != digest(rebuilt / name):
+    expected = previous['sha256']
+    current = hashes(rebuilt, exclude=unmanaged_sidecars(rebuilt, expected, workbook=True) | {RECEIPT})
+    if current.keys() != expected.keys():
+        raise Refused('Rebuilt file inventory differs from the baseline')
+    with tempfile.TemporaryDirectory(prefix='assembly-compare-') as tmp:
+        report = Path(tmp) / 'comparison.json'
+        run_stage(runtime, PACKAGE / 'scripts/compare_assembly.py', rebuilt, env, baseline, report)
+        step_comparison = read_json(report)
+    for name, actual in current.items():
+        # STEP headers include timestamps, and the measurement report records
+        # their raw digests. Exempt only the exports we actually compared.
+        if name == 'measurements.json' or name in step_comparison['files']:
+            continue
+        if expected[name] != actual:
             raise Refused(f'Rebuilt {name} differs from the baseline')
-    expected_source = {name.removeprefix('source/'): value for name, value in previous['sha256'].items()
-                       if name.startswith('source/')}
-    if expected_source != hashes(rebuilt / 'source'):
-        raise Refused('Rebuild used different source than the baseline')
     return {'status': 'pass', 'baseline_manifest_sha256': digest(baseline / RECEIPT),
+            'step_comparison': step_comparison,
             'compared': ['exported geometry checks', 'print meshes', 'colored assembly', 'interactive viewer',
                          'rendered preview', 'BOM workbook and CSV', 'board reference', 'editable source']}
 
@@ -180,6 +199,9 @@ def build(recipe, output, runtime, baseline=None):
     method = config['inspection'].get('method', 'declared')
     check_destination(output)
     versions = runtime_versions(runtime)
+    if baseline:
+        baseline_digest = digest(relative(baseline, RECEIPT))
+        verify(baseline, runtime)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.assembly-', dir=output.parent) as tmp:
         stage = Path(tmp) / 'delivery'
@@ -188,6 +210,10 @@ def build(recipe, output, runtime, baseline=None):
         scripts = stage / 'source/scripts'
         env = environment(Path(tmp) / 'state')
         run_stage(runtime, src / 'geometry/build.py', stage, env)
+        for name in sorted(GENERATED):
+            target = stage / name
+            if target.is_symlink() or target.exists():
+                raise Refused(f'Geometry generator wrote reserved handoff path: {name}')
         if (src / 'boards').is_dir():
             copy_sources(src / 'boards', stage / 'boards')
         run_stage(runtime, scripts / 'assembly_catalog/build.py', stage, env, src)
@@ -203,7 +229,9 @@ def build(recipe, output, runtime, baseline=None):
             raise Refused('Missing handoff files: ' + ', '.join(sorted(missing)))
         receipt = {'design': config['id'], 'schema': 2, 'status': 'pass', 'runtime': versions, 'sha256': files}
         if baseline:
-            receipt['reproduction'] = compare(baseline, stage)
+            receipt['reproduction'] = compare(baseline, stage, runtime, env)
+            if receipt['reproduction']['baseline_manifest_sha256'] != baseline_digest:
+                raise Refused('Baseline changed during rebuild')
         write_json(stage / RECEIPT, receipt)
         # Same-filesystem rename publishes the complete handoff and cannot replace
         # a populated directory. An interrupted build never locks out its retry.

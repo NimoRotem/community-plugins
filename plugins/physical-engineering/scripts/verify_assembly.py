@@ -2,20 +2,27 @@
 from __future__ import annotations
 
 import argparse
+from copy import copy
 import csv
+from decimal import Decimal, localcontext
 import hashlib
+from io import BytesIO
 import json
 import math
 from pathlib import Path
+import re
 import struct
 import sys
 
 import build123d as bd
 import numpy as np
+from OCP.BinTools import BinTools
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
 from OCP.GProp import GProp_GProps
+from OCP.TopLoc import TopLoc_Location
+from scipy.optimize import linear_sum_assignment
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
@@ -29,6 +36,34 @@ def numbers(values):
     return [round(float(x), 4) for x in values]
 
 
+def installed_quantity(row, occurrences):
+    """Reconcile discrete occurrences or declared amounts in the catalog unit."""
+    def quantity(value, field):
+        if type(value) is int:
+            value = str(value)
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value) or Decimal(value) <= 0:
+            raise ValueError(f"{row['ID']}: {field} must be a positive decimal string or integer")
+        return Decimal(value)
+
+    expected = quantity(row["Qty"], "modeled BOM quantity")
+    count = len(occurrences)
+    if not any("amount" in item for item in occurrences):
+        # Keep the existing measurement shape for ordinary count-based recipes.
+        bom = int(expected) if expected == expected.to_integral_value() else str(expected)
+        return expected == count, {"step": count, "bom": bom}
+    if not all("amount" in item for item in occurrences):
+        raise ValueError(f"{row['ID']}: declare amount on every occurrence or on none")
+    amounts = {item["node"]: quantity(item["amount"], "occurrence amount") for item in occurrences}
+    # Enough digits for the largest integer and fractional parts plus any carries.
+    with localcontext() as context:
+        context.prec = (max(1, max(a.adjusted() + 1 for a in amounts.values()))
+                        + max(-a.as_tuple().exponent for a in amounts.values()) + len(str(count)))
+        total = sum(amounts.values(), Decimal(0))
+    return expected == total, {"step": count, "bom": str(expected), "unit": row["Unit"],
+                               "declared_amounts": {name: str(a) for name, a in amounts.items()},
+                               "declared_total": str(total)}
+
+
 def bounds(shape):
     box = shape.bounding_box()
     return np.array([tuple(box.min), tuple(box.max)])
@@ -37,7 +72,9 @@ def bounds(shape):
 def nodes(shape, parent=None, path=()):
     world = (bd.Location() if parent is None else parent) * shape.location
     key = (*path, shape.label)
-    yield key, shape.located(world)
+    # Retain the imported topology. A deep copy can rewrite shared curves,
+    # obscuring exact identity with a component exported from the same CAD.
+    yield key, copy(shape).locate(world)
     for child in shape.children:
         yield from nodes(child, world, key)
 
@@ -75,7 +112,17 @@ def compare_print_surface(reference, triangles):
             "unmatched_step_point_mm": uncovered_sample(reference_mesh, triangles, allowance)}
 
 
-def check_print(path, reference, check, *, coupon_spans=None):
+def print_rotation(occurrence):
+    if "print_rotation_deg" not in occurrence:
+        return None
+    angles = occurrence["print_rotation_deg"]
+    if ("print" not in occurrence or not isinstance(angles, list) or len(angles) != 3 or
+            not all(type(angle) in (int, float) and math.isfinite(angle) for angle in angles)):
+        raise ValueError("print_rotation_deg requires a print and three finite angles [X, Y, Z] in degrees")
+    return angles
+
+
+def check_print(path, reference, check, *, coupon_spans=None, rotation_deg=None):
     raw = path.read_bytes()
     count, = struct.unpack_from("<I", raw, 80)
     if not count or len(raw) != 84 + 50 * count:
@@ -113,6 +160,13 @@ def check_print(path, reference, check, *, coupon_spans=None):
         result["expected_coupon_size_mm"] = expected
         passed = passed and size_error <= .1
     else:
+        if rotation_deg is not None:
+            # Rotate the installed STEP about fixed world axes before computing
+            # the bed translation and comparing spans and actual surfaces.
+            for axis, angle in zip((bd.Axis.X, bd.Axis.Y, bd.Axis.Z), rotation_deg, strict=True):
+                if angle:
+                    reference = reference.rotate(axis, angle)
+            result["print_rotation_deg"] = rotation_deg
         size_error = max(abs(size - np.ptp(bounds(reference), axis=0)))
         volume_error = abs(volume / reference.volume - 1)
         result.update(max_span_error_mm=round(size_error, 4), relative_volume_error=round(volume_error, 5))
@@ -192,6 +246,64 @@ def glb_bounds(path):
     return objects
 
 
+def binary_brep(shape):
+    """Snapshot the imported topology, geometry and location in OCCT's native format."""
+    # Equal placements can have different chains of parent transforms. Record
+    # every coefficient of the resolved transform separately from the local
+    # BRep. Internal face, edge and vertex placements stay in the BRep.
+    transform = shape.wrapped.Location().Transformation()
+    matrix = tuple(transform.Value(i, j) for i in range(1, 4) for j in range(1, 5))
+    stream = BytesIO()
+    BinTools.Write_s(shape.wrapped.Located(TopLoc_Location()), stream)
+    data = stream.getvalue()
+    if not data:
+        raise ValueError("Cannot serialize solid for comparison")
+    return matrix, data
+
+
+def solid_difference(first, second):
+    """Measure the material present in only one of two placed solids."""
+    # Identical placed BReps have zero difference. Re-cutting a detailed
+    # part against an identical copy can take minutes on coincident faces.
+    if binary_brep(first) == binary_brep(second):
+        return 0.
+    residual = 0.
+    for left, right in ((first, second), (second, first)):
+        cut = BRepAlgoAPI_Cut(left.wrapped, right.wrapped)
+        if not cut.IsDone() or cut.Shape().IsNull():
+            raise ValueError("Incomplete solid difference")
+        properties = GProp_GProps()
+        BRepGProp.VolumeProperties_s(cut.Shape(), properties)
+        residual += abs(properties.Mass())
+    if not math.isfinite(residual):
+        raise ValueError("Nonfinite solid difference")
+    return residual
+
+
+def symmetric_volume(first, second, bounds_tolerance=.01):
+    """Match solids one to one, even when adjacent members touch or overlap."""
+    left, right = first.solids(), second.solids()
+    if not left or len(left) != len(right):
+        raise ValueError("Expected matching nonempty solid counts")
+    if len(left) == 1:
+        return solid_difference(left[0], right[0])
+    # A Boolean cut between entire compounds can cancel a missing internal
+    # feature against another member, or count overlapping members twice.
+    # Bounds prune unlikely pairs. Global assignment handles equal bounds,
+    # repeated parts and different ordering without reusing a solid.
+    right_bounds = np.array([bounds(s) for s in right])
+    costs = np.full((len(left), len(right)), np.inf)
+    for i, solid in enumerate(left):
+        drift = np.max(abs(right_bounds - bounds(solid)), axis=(1, 2))
+        for j in np.flatnonzero(drift <= bounds_tolerance):
+            costs[i, j] = solid_difference(solid, right[j])
+    try:
+        rows, columns = linear_sum_assignment(costs)
+    except ValueError as exc:
+        raise ValueError("No one-to-one match for the installed solid bounds") from exc
+    return float(costs[rows, columns].sum())
+
+
 def check_component(path, reference, check):
     exported = bd.import_step(path)
     observed, expected = exported.solids(), reference.solids()
@@ -199,14 +311,7 @@ def check_component(path, reference, check):
     difference = abs(volume - sum(s.volume for s in expected))
     drift = float(np.max(abs(bounds(exported) - bounds(reference))))
     valid = exported.is_valid and reference.is_valid
-    residual = 0.
-    for left, right in ((exported, reference), (reference, exported)):
-        cut = BRepAlgoAPI_Cut(left.wrapped, right.wrapped)
-        if not cut.IsDone():
-            raise ValueError(f"Incomplete solid difference for {path.name}")
-        properties = GProp_GProps()
-        BRepGProp.VolumeProperties_s(cut.Shape(), properties)
-        residual += abs(properties.Mass())
+    residual = symmetric_volume(exported, reference)
     check(f"component-{path.stem}", valid and len(observed) == len(expected) > 0 and difference <= .01
           and drift <= .01 and residual <= .001,
           {"solid_count": len(observed), "valid": valid, "volume_mm3": round(volume, 3),
@@ -264,13 +369,15 @@ def verify(folder, recipe):
         ownership = {}
         files = set()
         installed = {}
+        quantities_match = True
         for key, occurrences in sorted(contract["parts"].items()):
             if not isinstance(occurrences, list) or not occurrences:
                 raise ValueError(f"Empty or invalid occurrence list for {key}")
             for occurrence in occurrences:
                 if (not {"node", "center_mm"} <= set(occurrence) or
-                        set(occurrence) - {"node", "center_mm", "component", "print"}):
+                        set(occurrence) - {"node", "center_mm", "component", "print", "amount", "print_rotation_deg"}):
                     raise ValueError(f"Unexpected occurrence fields for {key}")
+                rotation = print_rotation(occurrence)
                 name = occurrence["node"]
                 if name not in parts:
                     raise ValueError(f"Required STEP occurrence is missing: {name}")
@@ -298,16 +405,18 @@ def verify(folder, recipe):
                     if field == "component":
                         check_component(path, part, check)
                     else:
-                        check_print(path, part, check)
-            installed[key] = {"step": len(occurrences), "bom": int(installed_rows[key]["Qty"])}
+                        check_print(path, part, check, rotation_deg=rotation)
+            matches, installed[key] = installed_quantity(installed_rows[key], occurrences)
+            quantities_match = quantities_match and matches
         if ownership.keys() != leaves.keys():
             raise ValueError(f"Unassigned STEP leaves: {sorted(leaves.keys()-ownership.keys())}")
         for directory in ("components", "print"):
             if (folder / directory).is_dir():
-                actual = {p.relative_to(folder).as_posix() for p in (folder / directory).iterdir()}
+                actual = {p.relative_to(folder).as_posix() for p in (folder / directory).iterdir()
+                          if not (p.name == ".DS_Store" and not p.is_symlink() and p.is_file())}
                 if actual != {p for p in files if p.startswith(directory + "/")}:
                     raise ValueError(f"Unexpected {directory} exports")
-        check("installed-bom", all(v["step"] == v["bom"] > 0 for v in installed.values()),
+        check("installed-bom", quantities_match,
               {"modeled": installed, "unmodeled": unmodeled, "bench_ids_excluded": sorted(
                   r["ID"] for r in rows if r["Scope"] == scopes[1])},
               "Each named STEP occurrence belongs to exactly one installed BOM line.")

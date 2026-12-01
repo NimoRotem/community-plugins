@@ -1,6 +1,6 @@
 {
   "name": "physical-engineering",
-  "version": "0.3.0-preview.2",
+  "version": "0.3.0-preview.3",
   "description": "Build mechanical CAD from a brief, measure exported geometry against saved requirements, preserve revisions, and deliver a repeatable handoff.",
   "author": {
     "name": "Tony Loehr",

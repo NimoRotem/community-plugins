@@ -4,7 +4,7 @@
 
 Three Codex skills help you create a design, check exported geometry against saved requirements, and deliver editable source with rebuild instructions. Studies preserve requirement revisions, failed measurements and output hashes. Text-to-CAD supplies the CAD execution and viewing tools; this plugin supplies the engineering workflow and independent checks.
 
-The plugin runs without the demo, its recording tools or this repository's test files. The [drone demo](../../docs/media/physical-engineering/README.md) is one worked example. Start a different project with the `mechanical-part` profile, your own requirements and editable model source.
+The plugin runs without the demo, its recording tools or this repository's test files. For a new assembly, start with your own brief and an empty directory. The [slot gauge walkthrough](references/new-assembly.md) shows every file and command for a small design with two printed parts and a measured gap. For a single solid, use the `mechanical-part` profile.
 
 ## Supported designs
 
@@ -36,6 +36,21 @@ codex plugin list --marketplace community-plugins --json
 Start a fresh Codex session after installation. To install a GitHub candidate, use the repository's documented marketplace flow with its actual immutable revision and sparse paths `.agents/plugins` and `plugins/physical-engineering`. A local source copy is not evidence that Codex loaded an installed plugin.
 
 Text-to-CAD is a separate dependency. Its [0.10.3 installation guide](https://github.com/earthtojake/text-to-cad/blob/v0.10.3/docs/install.md) covers installation, restart and telemetry. Review the installer's dry run before using `--only codex --no-telemetry`: it can replace an existing CAD plugin or change its active server. The helper below uses a separate pinned runtime and study-specific state without replacing that installation.
+
+## Start your own assembly
+
+Ask Codex to work from the actual interfaces and acceptance criteria. For example,
+
+```text
+Use $engineer-subsystem to design a two-piece gauge in an empty project.
+The jaws are 8 × 20 × 4 mm and the gap must be 4.0 ± 0.1 mm. Make each
+jaw independently printable. Show the measured STEP gap, link the prints
+from the BOM, and rebuild the assembly from the handoff in a fresh directory.
+```
+
+The [assembly guide](references/assembly-designs.md) covers runtime setup, authoring and verification. `assembly-init` copies a complete example when you want a starting model. `whoop-demo` reproduces the supplied aircraft with purchased board envelopes.
+
+For a new circuit, author the native schematic and board in an ECAD tool, run its electrical and layout checks and include those sources and reports with the recipe. The optional PCBA Engineering plugin can check supplied assembly data and export an assembly packet. A mechanical fit check alone covers only the modeled interfaces.
 
 ## Start your own part
 

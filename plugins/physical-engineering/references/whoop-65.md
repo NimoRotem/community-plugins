@@ -2,14 +2,16 @@
 
 > Use $engineer-subsystem to build the complete Whoop 65 in a new folder. Show the assembled quad and exploded view, open the flight board, and give me the formatted BOM and measurement report.
 
-Use the installed plugin directory containing this guide as `PE_PLUGIN`. The demo uses a 65 mm diagonal guarded frame, a snap dock and canopy, a single-cell battery, a purchased 5-in-1 control board and analog camera. These two board models describe physical interfaces and placement. The reference hardware supplies the flight electronics.
+This command rebuilds the supplied aircraft. To design a new assembly from an empty workspace, follow the [assembly guide](assembly-designs.md). The reference uses a 65 mm diagonal guarded frame, a snap dock and canopy, a single-cell battery, a purchased 5-in-1 control board and analog camera. These two board models describe physical interfaces and placement. The reference hardware supplies the flight electronics.
 
 ## Run
 
-Prepare the pinned runtime once on the supported macOS arm64 host with Python 3.14 and uv. The default runtime path works across Codex sessions. To use an existing installation, set `PE_RUNTIME` to its directory.
+Set `PE_PLUGIN` to the installed root containing `scripts/engineering.py`. Run setup once on the supported macOS arm64 host with Python 3.14 and uv. Skip setup when the runtime is already prepared.
 
 ```sh
-python3 "$PE_PLUGIN/scripts/engineering.py" setup --runtime "${PE_RUNTIME:-$HOME/.cache/physical-engineering/runtime}"
+export PE_PLUGIN="/absolute/path/to/physical-engineering"
+export PE_RUNTIME="${PE_RUNTIME:-$HOME/.cache/physical-engineering/runtime}"
+python3 "$PE_PLUGIN/scripts/engineering.py" setup --runtime "$PE_RUNTIME"
 python3 "$PE_PLUGIN/scripts/engineering.py" whoop-demo "$PWD/Whoop 65"
 ```
 

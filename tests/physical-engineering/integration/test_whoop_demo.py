@@ -41,6 +41,10 @@ class WhoopDemoTest(unittest.TestCase):
             shutil.rmtree(plugin)  # The delivered package must stand alone after uninstall.
             result = invoke('sh', demo / 'rebuild.sh', rebuilt)
             self.assertEqual(result['reproduction']['baseline_manifest_sha256'], source_hash)
+            comparisons = result['reproduction']['step_comparison']['files']
+            self.assertEqual(set(comparisons), {'assembly.step'} | {
+                p.relative_to(demo).as_posix() for p in (demo / 'components').rglob('*.step')})
+            self.assertTrue(all(v['named_leaves'] > 0 for v in comparisons.values()))
             standalone = rebuilt / 'source/scripts/engineering.py'
             self.assertEqual(invoke(sys.executable, standalone, 'assembly-verify', rebuilt)['checks'], first['checks'])
             (rebuilt / 'components/flight-controller.step').unlink()

@@ -1,14 +1,31 @@
 ---
 name: verify-engineering-design
-description: Measure a study's CAD exports against its saved requirements, preserving failed or unknown results and the source, checker and artifact provenance.
+description: Verify a multi-part assembly, its BOM and rebuild, or measure a CAD study against saved requirements. Preserve failures, unknowns and evidence.
 ---
 
 # Verify an engineering design
 
-For a multi-part assembly delivery, run `scripts/engineering.py assembly-verify DIRECTORY`. It checks the file inventory, remeasures the exported CAD, reopens the formatted BOM and confirms that its local links resolve. To qualify repeatability, run the delivered rebuild script in a fresh directory. See the [assembly guide](../../references/assembly-designs.md).
+## Multi-part assembly
 
-Use the installed plugin's `scripts/engineering.py verify STUDY`. Resume first;
-confirm the profile, selected geometry and active requirement revision.
+Set `PE_PLUGIN` to the absolute installed root, two directories above this skill directory. Follow the [assembly guide](../../references/assembly-designs.md) for one-time runtime setup. From the workspace containing the delivery, use its actual directory name in place of `first-take`.
+
+The rebuild executes the shell and Python code in the delivery. Review externally supplied code before running it. File hashes check consistency and do not establish trust.
+
+```sh
+python3 "$PE_PLUGIN/scripts/engineering.py" assembly-verify "$PWD/first-take"
+sh "$PWD/first-take/rebuild.sh" "$PWD/rehearsal"
+```
+
+The first command checks the inventory, remeasures exported geometry, reopens the BOM and checks local delivery links. The second rebuilds the reviewed source in a fresh directory and compares the result. Report which interfaces the recipe actually checked and which still need testing.
+
+## Single part or two-part module
+
+Set `PE_STUDY` to the study directory. Resume first and confirm the profile, selected geometry and active requirement revision.
+
+```sh
+python3 "$PE_PLUGIN/scripts/engineering.py" resume "$PE_STUDY"
+python3 "$PE_PLUGIN/scripts/engineering.py" verify "$PE_STUDY"
+```
 
 The installed checker stays separate from editable model source. Keep its
 hashes and acceptance limits. Measurements must come from actual exported

@@ -2,6 +2,8 @@
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,6 +14,50 @@ CLI = PACKAGE / 'scripts/engineering.py'
 
 
 class EditableAssemblyTest(unittest.TestCase):
+    def test_new_gauge_from_empty_workspace_and_copied_plugin(self):
+        """Build a different topology and verify a functional gap without either starter."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plugin = root / 'installed package'
+            shutil.copytree(PACKAGE, plugin, ignore=shutil.ignore_patterns('__pycache__'))
+            recipe = root / 'my-design'
+            output = root / 'first-take'
+            rebuilt = root / 'rehearsal'
+            env = {**os.environ, 'PE_PLUGIN': str(plugin),
+                   'PE_RUNTIME': os.environ.get('PE_RUNTIME') or sys.prefix,
+                   'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH']}
+
+            def shell(command, *, result=True):
+                proc = subprocess.run(['sh', '-c', command], cwd=root, env=env,
+                                      capture_output=True, text=True, timeout=240)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                return json.loads(proc.stdout) if result else None
+
+            # Run the published walkthrough verbatim so the installed instructions
+            # and the tested custom CAD cannot drift apart.
+            guide = (plugin / 'references/new-assembly.md').read_text()
+            setup, commands = re.findall(r'^```sh\n(.*?)^```$', guide, re.M | re.S)
+            shell(setup, result=False)
+            for name in ('assembly.json', 'geometry/build.py', 'catalog/parts.csv', 'boards.md', 'handoff.md'):
+                block = re.search(r'^## ' + re.escape(name) + r'\n\n```\w+\n(.*?)^```$', guide, re.M | re.S)
+                self.assertIsNotNone(block, name)
+                (recipe / name).write_text(block[1])
+            build, verify, rebuild = commands.strip().splitlines()
+            self.assertEqual(shell(build)['design'], 'slot-gauge')
+            shell(verify)
+            checks = json.loads((output / 'measurements.json').read_text())['checks']
+            slot = next(c for c in checks if c['id'] == 'gap-slot')
+            self.assertEqual(slot['actual']['measured_mm'], 4.0)
+            self.assertEqual(slot['status'], 'pass')
+            # A recipient only has the handoff and the prepared CAD runtime.
+            recipe.rename(root / 'original recipe moved')
+            plugin.rename(root / 'plugin moved')
+            replay = shell(rebuild)
+            self.assertEqual(replay['reproduction']['status'], 'pass')
+            checked = shell('python3 "$PWD/rehearsal/source/scripts/engineering.py" assembly-verify "$PWD/rehearsal"')
+            self.assertEqual(checked['checks'], len(checks))
+            self.assertEqual((rebuilt / 'bom.csv').read_bytes(), (output / 'bom.csv').read_bytes())
+
     def test_custom_board_assembly_rebuilds_from_delivery(self):
         runtime = os.environ.get('PE_RUNTIME', sys.prefix)
         with tempfile.TemporaryDirectory() as tmp:

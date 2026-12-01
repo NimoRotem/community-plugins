@@ -17,6 +17,24 @@ import verify_assembly
 
 
 class AssemblyInspection(unittest.TestCase):
+    def test_local_brep_identity_does_not_discard_world_rotation(self):
+        plate = bd.Box(12, 12, 2) - bd.Pos(2, 0, 0) * bd.Cylinder(1, 4)
+        rotated = plate.moved(bd.Rot(Z=180))
+        self.assertGreater(verify_assembly.symmetric_volume(plate, rotated), 12.)
+
+    def test_overlapping_members_are_matched_once_even_when_reordered(self):
+        cover = bd.Box(14, 14, 4)
+        stock = bd.Box(12, 12, 2)
+        left = stock - bd.Pos(-2, 0, 0) * bd.Cylinder(1, 4)
+        right = stock - bd.Pos(2, 0, 0) * bd.Cylinder(1, 4)
+        # Both plates are inside the cover. Their union with it is identical
+        # even if one is replaced by a second copy of the other.
+        original = bd.Compound(children=[cover, left, right])
+        reordered = bd.Compound(children=[right.moved(bd.Pos()), cover.moved(bd.Pos()), left.moved(bd.Pos())])
+        duplicate = bd.Compound(children=[cover.moved(bd.Pos()), right.moved(bd.Pos()), right.moved(bd.Pos())])
+        self.assertAlmostEqual(verify_assembly.symmetric_volume(original, reordered), 0.)
+        self.assertGreater(verify_assembly.symmetric_volume(original, duplicate), 12.)
+
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory(prefix="assembly-inspection-")
