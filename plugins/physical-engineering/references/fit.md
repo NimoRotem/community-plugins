@@ -21,6 +21,8 @@ This conservative envelope can fill real openings. It models specified travel on
 
 ## Keep the requirement in the handoff
 
+Only the general `declared` inspector supports `inspection.fits`. The specialized `whoop-65` inspector rejects a nonempty list. Run `assembly-fit` separately for additional Whoop measurements and keep the report outside the verified handoff.
+
 In a general assembly recipe add the following optional list inside `inspection`. Both file paths are relative to the delivery. Use generated installed component exports or native models shipped under `boards/`. Each entry takes the same settings as the command, with underscores in the field names. Give each check a unique ID.
 
 ```json

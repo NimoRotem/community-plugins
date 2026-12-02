@@ -33,8 +33,12 @@ def configuration(recipe):
     if (config.get('schema') != 1 or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', config.get('id', ''))
             or not all(isinstance(config.get(key), dict) for key in ('display', 'bom', 'inspection'))):
         raise Refused('Expected a schema 1 assembly recipe with an id, display, bom and inspection')
-    if config['inspection'].get('method', 'declared') not in ('declared', 'whoop-65'):
+    method = config['inspection'].get('method', 'declared')
+    if method not in ('declared', 'whoop-65'):
         raise Refused('Unsupported assembly inspection method')
+    if method == 'whoop-65' and config['inspection'].get('fits', []) != []:
+        raise Refused('The whoop-65 inspector does not support inspection.fits. '
+                      'Use assembly-fit separately or define the checks in a declared assembly recipe.')
     return config
 
 

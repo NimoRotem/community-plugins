@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import uuid
 import zipfile
 
@@ -137,6 +138,52 @@ def restore_controller(project: Path, scratch: Path, cli, pcbnew_python) -> Path
 
 
 class CircuitContract(unittest.TestCase):
+    def test_in_memory_refill_keeps_saved_route_pending_even_after_clean_drc(self):
+        # The pinned native CLI lacks --refill-zones. Exercise the newer CLI
+        # contract on every host, including the manifest a recipient opens.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pcb = open_board(root / 'sensor')
+            plan = root / 'route.json'
+            plan.write_text(json.dumps(ROUTE))
+            _, endpoints, zones = circuit.track(pcb.read_text(), ROUTE)
+            self.assertTrue(zones)
+            pads = [{'uuid': uid, 'pos': {'x': float(x), 'y': float(y)}}
+                    for uid, (x, y) in endpoints.items()]
+            checks = []
+
+            def native(args, **kwargs):
+                if args[1:] == ['version']:
+                    log = '10.0.0'
+                elif '--help' in args:
+                    log = '--refill-zones --save-board'
+                else:
+                    self.assertEqual(args[1:3], ['pcb', 'drc'])
+                    self.assertIn('--refill-zones', args)
+                    self.assertNotIn('--save-board', args)
+                    output = Path(args[args.index('-o') + 1])
+                    checks.append(output.stem)
+                    output.write_text(json.dumps({
+                        'source': pcb.name, 'coordinate_units': 'mm', 'violations': [],
+                        'schematic_parity': [],
+                        'unconnected_items': [{'items': pads}] if output.stem == 'before' else [],
+                    }))
+                    log = 'Found 0 schematic parity issues'
+                return subprocess.CompletedProcess(args, 0, log, '')
+
+            nets = {ROUTE['net']: set(map(tuple, ROUTE['pins']))}
+            dest = root / 'routed'
+            with patch.object(circuit, 'export_nets', return_value=nets), \
+                    patch.object(circuit.subprocess, 'run', side_effect=native):
+                result = circuit.execute(pcb.with_suffix('.kicad_pro'), plan, dest, sys.executable, 'route')
+            self.assertEqual(checks, ['before', 'after'])
+            saved = json.loads((dest / 'reports/manifest.json').read_text())
+            self.assertFalse(any(saved['drc_after'].values()))
+            self.assertEqual(saved['zone_refill'], 'in-memory for both checks')
+            self.assertEqual(saved['saved_fills'], {})
+            self.assertEqual(saved['status'], 'routed_pending_refill')
+            self.assertEqual(result['status'], saved['status'])
+
     def test_require_evidence_that_kicad_ran_parity(self):
         circuit.confirm_parity('Found 0 schematic parity issues\nSaved DRC Report')
         for log in ('Found 0 violations', 'Failed to fetch schematic netlist for parity tests.',
@@ -263,6 +310,7 @@ class NativeCircuit(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             record = json.loads(result.stdout)
             self.assertEqual(record['status'], 'routed')
+            self.assertEqual(json.loads((dest / 'reports/manifest.json').read_text())['status'], 'routed')
             self.assertEqual(record['drc_before']['unconnected_items'], 1)
             self.assertEqual(record['drc_after']['unconnected_items'], 0)
             self.assertEqual(record['drc_after']['schematic_parity'], 0)
@@ -310,12 +358,14 @@ class NativeCircuit(unittest.TestCase):
             self.assertEqual(result['drc_after']['unconnected_items'], 0)
             self.assertEqual(result['drc_after']['schematic_parity'], 0)
             self.assertEqual(result['segments_added'], 1)
+            self.assertEqual(result['status'], 'routed_pending_refill')
+            saved = json.loads((dest / 'reports/manifest.json').read_text())
+            self.assertEqual(saved['status'], result['status'])
+            self.assertFalse(saved['saved_fills'])
             if result['zone_refill'] == 'pending':
-                self.assertEqual(result['status'], 'routed_pending_refill')
                 with self.assertRaisesRegex(ValueError, 'refill'):
                     circuit.execute(pcb.with_suffix('.kicad_pro'), plan, root / 'strict', CLI, 'route')
             else:
-                self.assertEqual(result['status'], 'routed')
                 self.assertEqual(result['zone_refill'], 'in-memory for both checks')
             self.assertTrue((dest / 'reports/before.json').is_file())
             self.assertTrue((dest / 'reports/after.json').is_file())

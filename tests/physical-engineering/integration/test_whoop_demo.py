@@ -50,3 +50,20 @@ class WhoopDemoTest(unittest.TestCase):
             (rebuilt / 'components/flight-controller.step').unlink()
             failure = invoke(sys.executable, standalone, 'assembly-verify', rebuilt, expected=1)
             self.assertIn('flight-controller.step', failure['reason'])
+
+            # Update the inventory so the verifier reaches the unsupported requirement.
+            key = 'source/design/assembly.json'
+            recipe = demo / key
+            config = json.loads(recipe.read_text())
+            config['inspection']['fits'] = [{'id': 'extra', 'fixed': 'components/frame.step',
+                                              'moving': 'boards/missing.step', 'min_mm': 0.5}]
+            recipe.write_text(json.dumps(config))
+            manifest = demo / 'manifest.json'
+            receipt = json.loads(manifest.read_text())
+            receipt['sha256'][key] = hashlib.sha256(recipe.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(receipt))
+            for args in [('assembly-verify', demo), ('assembly-build', recipe.parent, root / 'invalid')]:
+                with self.subTest(command=args[0]):
+                    failure = invoke(sys.executable, standalone, *args, expected=1)
+                    self.assertIn('whoop-65 inspector does not support inspection.fits', failure['reason'])
+            self.assertFalse((root / 'invalid').exists())

@@ -318,16 +318,18 @@ def route(run, reports, target, plan, allow_pending, pcbnew_python, version):
     require(not any(rules.get(rule) == 'ignore' for rule in critical), 'Enable essential DRC and parity rules')
     # KiCad 9.0.2 requires an input filename even when printing help.
     save_fills = bool(zones and pcbnew_python)
-    refill = zones and not save_fills and '--refill-zones' in run('pcb', 'drc', '--help', target.name)
-    pending = zones and not (refill or save_fills)
-    require(not pending or allow_pending,
+    # --refill-zones refreshes the DRC calculation only. The delivered
+    # board still needs a refill unless we saved and reopened it below.
+    pending = zones and not save_fills
+    refill_in_memory = pending and '--refill-zones' in run('pcb', 'drc', '--help', target.name)
+    require(not pending or refill_in_memory or allow_pending,
             'Supply --pcbnew-python for KiCad 9, a CLI with --refill-zones, or --allow-pending-refill for a draft.')
     fills = {}
 
     def drc(phase):
         output = reports / (phase + '.json')
         log = run('pcb', 'drc', '--all-track-errors', '--schematic-parity', '--severity-all', '--units', 'mm',
-                  *(['--refill-zones'] if refill else []), '--format', 'json', '-o', str(output), target.name)
+                  *(['--refill-zones'] if refill_in_memory else []), '--format', 'json', '-o', str(output), target.name)
         confirm_parity(log)
         (reports / (phase + '.log')).write_text(log.replace(str(reports.parent), '.') + '\n', encoding='utf-8')
         data = json.loads(read_artifact(output))
@@ -345,13 +347,14 @@ def route(run, reports, target, plan, allow_pending, pcbnew_python, version):
         edited = target.read_bytes()
     after, last = drc('after')
     check_route(before, after, endpoints)
-    mode = ('saved and reopened for both checks' if save_fills else 'in-memory for both checks' if refill
+    mode = ('saved and reopened for both checks' if save_fills else 'in-memory for both checks' if refill_in_memory
             else 'pending' if pending else 'no zones')
+    review = ('Refill copper zones in PCB Editor and save the board. ' if pending else '')
     return edited, {'status': 'routed_pending_refill' if pending else 'routed',
                     'net': plan['net'], 'pins': plan['pins'], 'layer': plan['layer'],
                     'segments_added': len(plan['path_mm']) - 1, 'drc_before': first, 'drc_after': last,
                     'zone_refill': mode, 'saved_fills': fills,
-                    'review': 'Inspect copper and save any pending fills. Rerun ERC, DRC and parity before export.'}
+                    'review': review + 'Inspect copper. Rerun ERC, DRC and parity before export.'}
 
 
 def execute(project, plan_path, destination, kicad, command='wire', allow_pending=False, pcbnew_python=None):

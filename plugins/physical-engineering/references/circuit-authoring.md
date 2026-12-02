@@ -125,11 +125,12 @@ formatting. The input and project settings remain intact.
 `reports/manifest.json` records both saved board hashes and filled zone IDs.
 Use `routed-filled/project` for the remaining review if you chose this path.
 
-Without that option, a CLI supporting `--refill-zones` refills in memory for
-both checks. Otherwise routing a zoned board stops by default. Only for a draft,
-add `--allow-pending-refill`. Treat `routed_pending_refill` as provisional
-because saved fills may be stale. **Refill and save in PCB Editor** whenever
-the command did not save the fills or the design subsequently changed.
+Without that option, a CLI supporting `--refill-zones` refreshes copper in
+memory for both checks. The saved board can still contain stale fills, so
+`reports/manifest.json` records `routed_pending_refill` even when DRC passes.
+If the CLI cannot refill, routing a zoned board stops unless you explicitly
+allow a draft with `--allow-pending-refill`. Both paths require you to
+**refill and save in PCB Editor**, then check the saved revision before export.
 
 ## Close the review
 
