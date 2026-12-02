@@ -1,7 +1,7 @@
 # Local Review Workbench
 
 Understand what a PR changes, where to focus your review, and which issues need
-attention. This preview adds one skill, `$review-local-changes`, that uses your
+attention. This preview adds one skill, **Review Local Changes**, that uses your
 local code and the requirements already discussed in your Codex session.
 
 The review gives you:
@@ -29,21 +29,24 @@ codex plugin add local-review-workbench@community-plugins
 
 **Trying an unmerged PR?** Replace `main` with the PR's branch name. The selected
 branch must contain this plugin. Start a new Codex task after installing.
+The skill requires explicit selection. Use the full name below or select
+**Review Local Changes** from the skill picker. If it is missing, check the
+marketplace ref and installation with `codex plugin list` before continuing.
 
 Try the bundled API example first. It uses invented data and needs no credentials:
 
 ```text
-Use $review-local-changes to explain the bundled compatibility fixture and review
-its before/after change without editing files. Do not read the evaluation answer
-key until the review is complete.
+Use $local-review-workbench:review-local-changes to review the bundled API example.
+Explain the change, trace the caller, and report any compatibility issues.
+Leave files unchanged and skip the evaluation materials.
 ```
 
 Then use it in the session where you made a change:
 
 ```text
-Use $review-local-changes on my current changes. Explain what this PR does and
-where I should focus my review, then report validated issues and separate
-optional suggestions. Preserve the working tree.
+Use $local-review-workbench:review-local-changes on my current changes.
+Explain what this PR does and where I should focus my review. Report validated
+issues and separate optional suggestions. Preserve the working tree.
 ```
 
 You can also provide a PR URL or the base and head Git refs. If the skill cannot

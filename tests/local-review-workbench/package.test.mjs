@@ -39,23 +39,24 @@ function inspectResources(root) {
   }
 
   const files = walk(root);
-  const skillFiles = files.filter((file) => path.basename(file) === "SKILL.md");
-  assert.ok(skillFiles.length > 0, "At least one skill must be installed");
-  const skillNames = new Set();
-  for (const file of skillFiles) {
-    const source = fs.readFileSync(file, "utf8");
-    const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
-    assert.ok(frontmatter, `Missing skill frontmatter: ${file}`);
-    const name = frontmatter.match(/^name:\s*["']?([a-z0-9-]+)["']?\s*$/m)?.[1];
-    assert.ok(name, `Missing valid skill name: ${file}`);
-    assert.match(frontmatter, /^description:\s*\S/m, `Missing skill description: ${file}`);
-    assert.equal(skillNames.has(name), false, `Duplicate skill name: ${name}`);
-    skillNames.add(name);
-  }
-  for (const prompt of manifest.interface.defaultPrompt) {
-    for (const [, name] of prompt.matchAll(/\$([a-z0-9-]+)/g)) {
-      assert.ok(skillNames.has(name), `Default prompt invokes an unbundled skill: ${name}`);
-    }
+  const skillFiles = walk(skillsRoot).filter((file) => path.basename(file) === "SKILL.md");
+  assert.equal(skillFiles.length, 1, "Expected one skill under the manifest's skills directory");
+  const [skillFile] = skillFiles;
+  const source = fs.readFileSync(skillFile, "utf8");
+  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
+  assert.ok(frontmatter, `Missing skill frontmatter: ${skillFile}`);
+  const name = frontmatter.match(/^name:\s*["']?([a-z0-9-]+)["']?\s*$/m)?.[1];
+  assert.ok(name, `Missing valid skill name: ${skillFile}`);
+  assert.match(frontmatter, /^description:\s*\S/m, `Missing skill description: ${skillFile}`);
+  assert.equal(path.basename(path.dirname(skillFile)), name);
+  const metadata = fs.readFileSync(path.join(path.dirname(skillFile), "agents/openai.yaml"), "utf8");
+  assert.match(metadata, /^policy:\r?\n[ \t]+allow_implicit_invocation: false\r?$/m);
+  const skillPrompt = metadata.match(/^[ \t]+default_prompt:[ \t]*(.+)$/m)?.[1];
+  assert.ok(skillPrompt, "Missing skill picker prompt");
+  const selector = "$" + manifest.name + ":" + name;
+  assert.ok(manifest.interface.defaultPrompt.length > 0);
+  for (const prompt of [...manifest.interface.defaultPrompt, skillPrompt]) {
+    assert.deepEqual(prompt.match(/\$[\w:-]+/g), [selector], "Use the installed skill name");
   }
 
   // Inline Markdown links are the package's documented local-resource convention.
@@ -121,16 +122,34 @@ test("package contains no runtime integration or obvious private-content leaks",
   }
 });
 
-test("synthetic compatibility fixture reproduces the documented caller failure", async () => {
-  const fixtureRoot = path.join(pluginRoot, "fixtures", "compatibility");
+const fixtureRoot = path.join(pluginRoot, "fixtures", "compatibility");
+const expected = JSON.parse(fs.readFileSync(path.join(fixtureRoot, "expected.json"), "utf8"));
+const { widgetNames } = await import(pathToFileURL(path.join(fixtureRoot, "consumer.mjs")));
+
+test("the scored change breaks the old caller at the documented response field", async () => {
+  const { finding } = expected;
+  assert.equal(finding.consumer, "consumer.mjs");
+  assert.equal(finding.path, "after/api.mjs");
+  const file = path.join(fixtureRoot, finding.path);
+  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+  assert.match(lines[finding.line - 1], /\bwidgets\s*:/, "Check the answer key's line number");
   const before = await import(pathToFileURL(path.join(fixtureRoot, "before", "api.mjs")));
-  const after = await import(pathToFileURL(path.join(fixtureRoot, "after", "api.mjs")));
-  const { widgetNames } = await import(pathToFileURL(path.join(fixtureRoot, "consumer.mjs")));
-  assert.deepEqual(widgetNames(before.listWidgets()), ["Alpha", "Beta"]);
+  const after = await import(pathToFileURL(file));
+  assert.deepEqual(widgetNames(before.listWidgets()), expected.defaultNames);
   assert.throws(() => widgetNames(after.listWidgets()), TypeError);
   const limited = after.listWidgets({ limit: 1 });
-  assert.deepEqual(widgetNames({ items: limited.widgets }), ["Alpha"]);
+  assert.deepEqual(widgetNames({ items: limited.widgets }), expected.limitedNames);
   for (const limit of [0, 101, 1.5, "1", Infinity]) {
     assert.throws(() => after.listWidgets({ limit }), RangeError);
+  }
+});
+
+test("the clean comparison preserves the same caller and enforces the limit", async () => {
+  const { listWidgets } = await import("./fixtures/compatible.mjs");
+  assert.deepEqual(widgetNames(listWidgets()), expected.defaultNames);
+  assert.deepEqual(widgetNames(listWidgets({ limit: 1 })), expected.limitedNames);
+  assert.deepEqual(widgetNames(listWidgets({ limit: 100 })), expected.defaultNames);
+  for (const limit of [0, 101, 1.5, "1", Infinity]) {
+    assert.throws(() => listWidgets({ limit }), RangeError);
   }
 });

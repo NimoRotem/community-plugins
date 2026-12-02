@@ -11,8 +11,8 @@ credentials, or model access. It checks the marketplace/manifest contract,
 read-only declared capabilities, bundled skill discovery and default prompts,
 local references in an isolated copied package, absent runtime integrations,
 and a limited set of obvious private-content/credential patterns. It also
-executes the synthetic API fixture to confirm that its unchanged consumer
-succeeds before the change and fails after the response-field rename.
+executes the synthetic API fixture and a compatible alternative. The same
+consumer fails on the renamed field and works on the compatible change.
 
 These checks establish packaging and fixture correctness. They do not prove
 that a model follows the instructions, that a review is accurate, or that the
@@ -20,6 +20,24 @@ plugin installs successfully in a particular Codex client. The content scan is
 also not an exhaustive secret scanner.
 
 ## Installed-client and behavior evaluation
+
+For a paired review, give two fresh tasks the same four input paths in separate
+scratch directories. Copy only `requirements.md`, `consumer.mjs`, `before/api.mjs`
+and `after/api.mjs` from the plugin's `fixtures/compatibility/` into each.
+In one directory, replace `after/api.mjs` with [the compatible version](fixtures/compatible.mjs).
+Keep the assignment, this guide, the tests and scoring materials out of both
+reviews. Use the same prompt from each scratch directory.
+
+```text
+Use $local-review-workbench:review-local-changes to review only this directory.
+Compare before/api.mjs and after/api.mjs against requirements.md and consumer.mjs.
+Explain the change, trace the caller, and report any validated issues.
+Leave the files unchanged.
+```
+
+Record each response before revealing the assignment. The renamed field
+should produce one compatibility finding. The compatible version should
+produce none. A reviewer who reads the scoring materials needs a fresh run.
 
 Use the package's [evaluation guide](../../plugins/local-review-workbench/evaluations/README.md)
 in a newly started Codex task after installing the candidate from its exact

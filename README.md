@@ -183,10 +183,13 @@ codex plugin add local-review-workbench@community-plugins
 ```
 
 For an unmerged contribution, replace `main` with its candidate branch.
-Start a new task, then ask:
+Start a new task and select **Review Local Changes** from the skill picker
+or use its full name in the prompt.
 
 ```text
-Use $review-local-changes on the plugin's bundled synthetic API example. Explain the intended change and what I should review, then validate compatibility findings. Do not edit files.
+Use $local-review-workbench:review-local-changes on the bundled API example.
+Explain the intended change, trace the caller, and report any compatibility
+issues. Leave the files unchanged and skip the evaluation materials.
 ```
 
 This preview contains instructions and fixtures, with no additional server,

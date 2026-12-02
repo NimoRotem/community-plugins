@@ -43,18 +43,22 @@ Start with a brief overview: intended behavior, what changes, and which files
 or contracts a human should inspect. Save any existing hosted-review comments
 for independent assessment later.
 
-For the bundled first-run example, review
+For the bundled first-run example, limit the comparison to
 [the synthetic requirements](../../fixtures/compatibility/requirements.md),
 [before](../../fixtures/compatibility/before/api.mjs),
 [after](../../fixtures/compatibility/after/api.mjs), and
 [consumer](../../fixtures/compatibility/consumer.mjs).
-Treat these before/after files as the declared comparison. Do not consult the
-evaluation answer key during discovery or validation.
+Treat these before/after files as the declared comparison. Keep the evaluation
+guide, answer key, and package tests out of this example, including any
+delegated review. They reveal the expected result. If the user supplies a
+scratch comparison, use their files throughout the review.
 
 ## 2. Review from three perspectives
 
-Use subagents when available and useful. Launch at most three read-only
-reviewers. Give each the same recorded revisions and contents, requirements,
+If assigned a single perspective, return its evidence to the coordinator
+without delegating. Otherwise, use subagents when available and useful.
+Launch at most three read-only reviewers.
+Give each the same recorded revisions and contents, requirements,
 repository instructions, and relevant code, with one of these review focuses:
 
 - **Correctness and compatibility.** Trace changed behavior and calling code.
@@ -78,7 +82,7 @@ Keep reviewers' proposed findings separate until their independent reviews are
 complete. Reviewers must not edit files, run checks that change files or external
 state, post comments, invoke this skill recursively, or launch more reviewers.
 
-Without subagents, perform the same reviews in sequence. Label the result as a
+When working alone, perform the same reviews in sequence. Label the result as a
 single-agent review; do not claim those passes used independent agents.
 
 ## 3. Validate the findings
@@ -104,8 +108,10 @@ it must never be described as a test that passed or failed.
 
 ## 4. Recheck and report
 
-Recheck the base/head commits, diff, and contents of included local files. If
-any input changed, explain what changed and withhold stale findings. Restart
+Resolve the original refs again and recheck the diff, the selected file list,
+and the contents of the included files, including untracked inputs. For a
+supplied patch or example, recheck that comparison instead. If an input changed
+or became unavailable, explain the gap and withhold stale findings. Restart
 the affected review once if the inputs are stable. If they keep changing,
 stop and report the last reviewed revisions and contents, plus the resulting
 coverage gap. Never stash, reset, or overwrite concurrent work.

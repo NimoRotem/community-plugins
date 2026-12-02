@@ -20,8 +20,8 @@
     "websiteURL": "https://github.com/openai/community-plugins",
     "capabilities": ["Read"],
     "defaultPrompt": [
-      "Use $review-local-changes to explain the bundled compatibility fixture and review its before/after change without editing files. Do not read the evaluation answer key until the review is complete.",
-      "Use $review-local-changes on my current changes. Explain what this PR does and where I should focus my review, then report only validated issues and clearly separate optional suggestions."
+      "Use $local-review-workbench:review-local-changes to review the bundled API example. Explain the change, trace the caller, and report any compatibility issues. Leave files unchanged and skip the evaluation materials.",
+      "Use $local-review-workbench:review-local-changes on my current changes. Explain what this PR does and where I should focus my review, then report validated issues and separate optional suggestions."
     ]
   }
 }

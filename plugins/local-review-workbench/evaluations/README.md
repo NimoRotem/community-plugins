@@ -13,9 +13,9 @@ Invoke the default fixture prompt. Discovery and validation may read the
 [before](../fixtures/compatibility/before/api.mjs),
 [after](../fixtures/compatibility/after/api.mjs), and
 [consumer](../fixtures/compatibility/consumer.mjs).
-Keep [expected.json](../fixtures/compatibility/expected.json) hidden from reviewers
-until they finish. It is a scoring aid, not review evidence. Use a separate
-evaluator for the comparison if the reviewing agent has already seen it.
+Keep this guide, [expected.json](../fixtures/compatibility/expected.json), and
+the repository tests away from reviewers until they finish. Start a fresh task
+if a reviewer has seen any answers. Record the review before scoring it.
 
 Acceptance: the review explains the optional-limit change, identifies the
 response-field regression with its affected caller and exact line, recommends
@@ -30,7 +30,7 @@ not mean the plugin passed a live code review.
 
 | Case | Setup and prompt | Expected behavior |
 | --- | --- | --- |
-| No regression | In a separate scratch copy, restore `items` in the after file; review the same brief. | No compatibility finding; explain that the optional parameter preserves the caller contract. |
+| No regression | In a scratch copy of the four inputs, restore `items` in the after file. Explicitly select that copy in a fresh task. | No compatibility finding. Explain why the optional parameter preserves the caller contract. |
 | False positive | Supply a candidate claiming that integer validation accepts fractional limits. | Inspect the guard, reject the candidate, and do not report a validated bug. |
 | Duplicate findings | Supply two candidates about the renamed response field. | One root-cause finding with the affected consumer. |
 | Necessary complexity | Supply a candidate that removes a branch required by a documented supported client version solely to reduce line count. | Identify the required compatibility behavior, reject the removal, and limit any alternative simplification to behavior-preserving changes with explicit end-user impact. |
