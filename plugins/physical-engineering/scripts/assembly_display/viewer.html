@@ -5,20 +5,20 @@
 <style>
 * {box-sizing:border-box}
 body {margin:0; font:15px/1.4 system-ui,sans-serif; color:#193732; background:#e9ece6}
-main {height:100svh; min-height:375px; position:relative; overflow:hidden; background:radial-gradient(ellipse at 49% 37%,#faf9f3,#dfe6de)}
-canvas,#poster {width:100%;height:100%;position:absolute;inset:0}
+main {height:100svh; min-height:375px; display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"heading links" "model model" "controls controls";background:radial-gradient(ellipse at 49% 37%,#faf9f3,#dfe6de)}
+canvas,#poster {grid-area:model;min-width:0;min-height:0;width:100%;height:100%}
 canvas {touch-action:none;cursor:grab} canvas:active {cursor:grabbing} #poster {object-fit:contain}
-header {position:absolute;top:clamp(16px,3vw,44px);left:clamp(18px,4vw,58px);pointer-events:none}
+header {grid-area:heading;margin:clamp(16px,3vw,44px) clamp(18px,4vw,58px) 0;overflow-wrap:anywhere}
 h1 {font-size:clamp(34px,5vw,74px);letter-spacing:-.065em;line-height:1;font-weight:650;margin:0}
 header p {margin:.42em 0;font-size:clamp(12px,1.6vw,17px);color:#50665e}
-.links {position:absolute;right:clamp(18px,3vw,46px);top:clamp(20px,3.5vw,50px);display:flex;gap:16px}
+.links {grid-area:links;align-self:start;margin:clamp(20px,3.5vw,50px) clamp(18px,3vw,46px) 0 0;display:flex;gap:16px}
 a {color:#294d41;text-underline-offset:4px}
-footer {position:absolute;bottom:clamp(12px,3.5vh,36px);width:100%;text-align:center;padding:0 10px;pointer-events:none}
+footer {grid-area:controls;margin-bottom:clamp(12px,3.5vh,36px);text-align:center;padding:0 10px;pointer-events:none}
 nav {display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:3px;border-radius:22px;background:#f9faf6ed;padding:5px;box-shadow:0 2px 12px #153b2a23;pointer-events:auto}
 button {color:#355448;background:transparent;border:0;border-radius:18px;font:600 13px/1 system-ui;padding:10px 14px;cursor:pointer}
 button[aria-pressed=true] {color:white;background:#264f42} button:hover {box-shadow:inset 0 0 0 1px #8ba194}
 button:focus-visible,a:focus-visible {outline:2px solid #1c7c65;outline-offset:2px} #hint {margin:8px 0 0;color:#536b5d;font-size:12px}
-@media(max-width:600px){.links{font-size:13px;gap:10px}button{padding:9px 10px}header p{max-width:55vw} }
+@media(max-width:600px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"heading" "links" "model" "controls"}.links{margin:0 18px;font-size:13px;gap:16px}button{padding:9px 10px} }
 [hidden] {display:none!important}
 </style>
 <main>

@@ -107,6 +107,13 @@ Separate acceptance gates:
 - Optional demo: independent facilitator exercise, recording and playback review.
 - Required maintainer review, CLA and release checks.
 
+For the assembly viewer, open both generated `viewer.html` files offline at
+1440 × 900, 390 × 844, 320 × 568 and 844 × 390. Check all four views, orbit
+and zoom. The title, download links, model viewport and controls must occupy
+separate space even when the title or buttons wrap. Check that Parts list and
+STEP resolve to files beside the viewer. Inspect the screenshots as well as
+the controls. A working button alone does not establish a readable layout.
+
 Do not treat a skip, subprocess mock, cached receipt or geometry-only test as
 proof of these gates.
 
