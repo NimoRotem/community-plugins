@@ -4,6 +4,19 @@
 
 ![Lantern 65 digital prototype with its guarded propellers and serviceable controller stack](Lantern-65.png)
 
+## Use the installed plugin on your own design
+
+The [product workflow](../../../../plugins/physical-engineering/references/product-workflow.md) starts in an empty project. The downloads below preserve the exact revisions shown on screen.
+
+| In the film | How to do it on another project |
+| --- | --- |
+| Airframe and mounting features | Write a [new assembly recipe](../../../../plugins/physical-engineering/references/assembly-designs.md). Export the intermediate solids from the same dimensions as the final part. |
+| Wire the sensor and lay copper | Place symbols and footprints in an editable KiCad project. Use the [circuit tools](../../../../plugins/physical-engineering/references/circuit-authoring.md) to add and check specified wires and tracks. Finish routing in KiCad or with a separate router. |
+| Check the populated board | Run [native checks and exports](../../../../plugins/physical-engineering/references/board-design.md), inspect package model coverage and [measure fit](../../../../plugins/physical-engineering/references/fit.md). Keep failed candidates and apply the same clearance limit to each revision. |
+| Explode the assembly and follow a part to the shop | Open the delivered viewer. Add [per-reference sourcing](../../../../plugins/physical-engineering/references/procurement.md), check placements, review the local request and record supplier evidence against that revision. Supplier submission requires permission. The recorded cart is historical. |
+
+The [regression suite](../../../../tests/physical-engineering/README.md) rebuilds the published design and also exercises different parts and boards. A fresh design needs its own requirements, model coverage and engineering review.
+
 ## Open the board
 
 Download and extract the [aircraft and flight-controller design kit](Lantern-65-design-kit.zip) and [board source replay](F405-source-replay.zip) beside each other. Prepare the KiCad 9.0.2 Docker image using `Lantern-65/Runtime/README.md`. From the directory containing both extracted folders, run the following with a new output name.

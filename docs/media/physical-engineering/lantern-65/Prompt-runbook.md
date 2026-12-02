@@ -4,6 +4,8 @@ Use **A** to create a flight controller and airframe from briefs. Pause whenever
 
 ## A. Author both designs from briefs
 
+For a new design with the current Physical Engineering plugin, use the [installed workflow](../../../../plugins/physical-engineering/references/product-workflow.md) with the briefs below. Skip the pinned marketplace setup. The version numbers and setup in this section preserve the original recording environment.
+
 In ChatGPT Desktop, select **Codex**, open a new local folder and choose **Physical Engineering 0.3.0-preview.2** and **PCBA Engineering 0.1.3** in the plugin picker. Prepare the CAD and KiCad runtimes using `Runtime/README.md` from the unpacked kit. Keep the kit, earlier design files and supplier correspondence outside the design workspace. Start with two empty folders, `Board/` and `Aircraft/`. The board and airframe can share a workspace. Open the native file at each pause before giving Codex the next task. [Desktop navigation](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)
 
 <details>

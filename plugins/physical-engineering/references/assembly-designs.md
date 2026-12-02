@@ -50,11 +50,13 @@ python3 "$PE_PLUGIN/scripts/engineering.py" assembly-init "$PWD/my-design" --fro
 
 The recipe's geometry script is executable Python. Review externally supplied scripts before use. All of a design's geometry modules and source assets belong in its geometry directory. Have the script write the geometry exports only. The builder owns the board attachments, BOM, viewer, preview, measurement report, README, rebuild script and manifest.
 
-For a custom board, use an ECAD tool such as KiCad to author the schematic and layout, check electrical and routing rules, and export the manufacturing files. Carry the revision, native sources and reports in `boards/`. If available, the separate PCBA Engineering plugin's `$review-pcba-package` can reconcile an exported BOM and placement data using its documented coordinate conventions. The assembly checker measures the geometry and interfaces you declare. It cannot infer electrical operation, assign a supplier or place an order.
+For a custom board, follow the [product workflow](product-workflow.md) to author the schematic and layout, check them in KiCad and export fabrication files. Carry the revision, native sources, local libraries and reports in `boards/`. Add [procurement data](procurement.md) in `catalog/procurement.json` to trace each installed reference to a purchase line and a local quote request. Omit that file to keep the original two-sheet workbook. Review actual supplier terms separately.
 
 ## Describe what to measure
 
 For the general inspector, declare the actual STEP occurrence paths for each installed BOM ID under `inspection.parts`. Declare the world-coordinate bounding-box center in millimeters, the associated component STEP or print path where applicable, and measured gaps between named parts. A component pair can have the correct size while being in the wrong location. Define placement datums and limits from the brief before checking the exports. Use `inspection.unmodeled` to give reasons for installed items represented only in the BOM. The sensor enclosure recipe gives a complete example.
+
+For separate STEP models, add [fit checks](fit.md) under `inspection.fits`. These can test a populated board against a housing, apply an installation transform or measure clearance around a full turn. Keep the original limit when you revise a failed interface.
 
 The Whoop 65 recipe selects an aircraft-specific inspector for rotor sweep, motor mounts, controller mounting, latch engagement and battery support. A design with different geometry can use the general inspector and declare its own parts and limits. Additional required properties beyond those checks should remain explicitly unresolved until a suitable measurement exists.
 
@@ -66,7 +68,9 @@ The build snapshots the design and tools into **source/**, checks the actual exp
 
 Use **rebuild.sh** to generate a separate output from the delivered source. It remeasures the original delivery, checks the file inventory, and compares the placed solids in the original and rebuilt assembly and component STEP files. For each named leaf, it checks the solid count, bounding box and volume of material that differs in either direction. The new manifest records the baseline manifest hash, tolerances and worst differences per STEP file under `reproduction.step_comparison`.
 
-The print meshes, colored assembly, viewer, still image, board guide, BOM and source must match byte for byte. STEP headers can contain different export timestamps, so the raw STEP hashes in the measurement reports can differ. A physical prototype, electrical test or flight is additional evidence.
+You can export intermediate design stages under `features/*.step`. Reproduction compares those solids too. STEP headers can contain different export timestamps. In `reviews/*.json`, a field ending in `sha256` may track a changed digest only when it matches the corresponding compared export. All other review values must agree.
+
+The print meshes, colored assembly, viewer, still image, board guide, BOM and source must match byte for byte. A physical prototype, electrical test or flight is additional evidence.
 
 ## Account for cut stock and other measured quantities
 

@@ -1,6 +1,6 @@
 ---
 name: engineer-subsystem
-description: Design and verify mechanical parts or complete multi-part CAD assemblies with board interfaces, printable parts and a formatted BOM, including the Whoop 65 reference demo.
+description: Design mechanical parts and complete assemblies from a brief. Author native KiCad circuits and layouts, test populated board fit, revise printable parts and trace a sourced BOM to fabrication files.
 ---
 
 # Engineer a subsystem
@@ -16,7 +16,9 @@ python3 "$PE_PLUGIN/scripts/engineering.py" assembly-build "$PWD/my-design" "$PW
 python3 "$PE_PLUGIN/scripts/engineering.py" assembly-verify "$PWD/first-take"
 ```
 
-Open the generated viewer and return the CAD, BOM and measured results. For circuit design, use the project's ECAD tools, run the appropriate electrical and layout checks and retain their reports. The optional PCBA Engineering plugin can review a supplied BOM and placements.
+For a product with electronics, follow [the integrated workflow](../../references/product-workflow.md). Start from the interfaces, selected components and constraints. Use the [native circuit tools](../../references/circuit-authoring.md) for editable wiring and routing, then [check and export the board](../../references/board-design.md). Inspect the real populated STEP in the installed pose using [assembly-fit](../../references/fit.md). Keep each failed candidate and measure the revision against the original limits. Trace the exact parts into the [purchasing workbook](../../references/procurement.md). Keep quotes local until the user authorizes disclosure.
+
+Open the generated viewer and return the editable CAD, BOM, native sources and measured results. Distinguish a fresh design, a rebuild and a saved router replay. Use the same workflow on an unrelated product without borrowing example dimensions.
 
 Use a reference when the user requests one. The following are independent starting points. The first two copy editable examples. The last builds the supplied [Whoop 65](../../references/whoop-65.md) unchanged.
 

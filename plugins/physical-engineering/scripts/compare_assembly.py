@@ -18,8 +18,8 @@ MAX_RESIDUAL_MM3 = 0.001
 def leaves(path):
     tree = bd.import_step(path)
     result = {}
-    for key, shape in nodes(tree):
-        if shape.children:
+    for key, shape, is_leaf in nodes(tree):
+        if not is_leaf:
             continue
         solids = shape.solids()
         if key in result or not solids or not shape.is_valid or not all(
@@ -57,7 +57,8 @@ def main():
     parser.add_argument("report", type=Path)
     args = parser.parse_args()
     names = ["assembly.step", *(p.relative_to(args.baseline).as_posix()
-                               for p in sorted((args.baseline / "components").rglob("*.step")) if p.is_file())]
+                               for directory in ("components", "features")
+                               for p in sorted((args.baseline / directory).rglob("*.step")) if p.is_file())]
     files = {name: compare_file(args.baseline / name, args.rebuilt / name) for name in names}
     report = {"bounds_tolerance_mm": MAX_BOUNDS_MM, "symmetric_difference_tolerance_mm3": MAX_RESIDUAL_MM3,
               "files": files}

@@ -9,6 +9,8 @@ description: Package a multi-part assembly or CAD study with source, measurement
 
 Set `PE_PLUGIN` to the absolute installed root, two directories above this skill directory. Follow the [assembly guide](../../references/assembly-designs.md) for one-time runtime setup. From the workspace, use the user's authored recipe and fresh delivery directories.
 
+For an electronics build, follow the [product handoff](../../references/product-workflow.md). Keep the native project, verified [fabrication exports](../../references/board-design.md), installed pose and remaining tests together. Add the [procurement breakdown](../../references/procurement.md) before building. Recheck quantities for the requested lot and link the exact revision to any supplier evidence. Stop at the draft request unless the user authorizes sending the selected files. Obtain separate authorization for an order.
+
 ```sh
 python3 "$PE_PLUGIN/scripts/engineering.py" assembly-build "$PWD/my-design" "$PWD/first-take"
 python3 "$PE_PLUGIN/scripts/engineering.py" assembly-verify "$PWD/first-take"

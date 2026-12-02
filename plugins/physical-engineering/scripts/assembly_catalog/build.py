@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import re
+import sys
 import textwrap
 from copy import deepcopy
 from decimal import Decimal
@@ -14,6 +15,10 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE))  # Also run in isolated Python (-IS), including archived handoffs.
+import procurement
+
 FIELDS = ("ID", "Scope", "Group", "Part", "Qty", "Unit", "Supply", "Specification", "Source")
 SHEET_FIELDS = tuple(field for field in FIELDS if field != "Scope")
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -90,11 +95,44 @@ def source_label(target):
     return "Design file"
 
 
-def make_sheet(template, rows, title, scope):
+def extend_layout(root, fields, widths):
+    """Reuse the template's title, frozen rows and alternating numeric/text/link styles."""
+    columns = root.find(MAIN + "cols")
+    columns.clear()
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:len(fields)]
+    for i, field in enumerate(fields, 1):
+        ET.SubElement(columns, MAIN + "col", min=str(i), max=str(i),
+                      width=str(widths[field]), customWidth="1")
+    for i, merge in enumerate(root.find(MAIN + "mergeCells"), 1):
+        merge.set("ref", f"A{i}:{letters[-1]}{i}")
+    for i, row in enumerate(root.find(MAIN + "sheetData"), 1):
+        old = list(row)
+        del row[:]
+        for letter, field in zip(letters, fields, strict=True):
+            style = (0 if i <= 3 else 3 if field in procurement.NUMERIC
+                     else 7 if field in ("Source", "Evidence") else 1)
+            cell = deepcopy(old[style])
+            cell.set("r", f"{letter}{i}")
+            if i < 3 and letter != "A":
+                cell.remove(cell.find(MAIN + "v"))
+            elif i == 3:
+                cell.find(MAIN + "v").text = field
+            row.append(cell)
+
+
+def make_sheet(template, rows, title, scope, note=None):
     root = ET.fromstring(template)
+    fields = SHEET_FIELDS
+    wrapped = {"ID": 9, "Group": 15, "Part": 27, "Unit": 11, "Supply": 20, "Specification": 54}
+    if note:
+        fields = tuple(rows[0])
+        widths = {f: max(len(f) + 3, min(42, max(len(str(r[f])) for r in rows) + 3),
+                         12 if f in procurement.NUMERIC else 16) for f in fields}
+        extend_layout(root, fields, widths)
+        wrapped = {f: w - 3 for f, w in widths.items()}
     data = root.find(MAIN + "sheetData")
     data[0][0].find(MAIN + "v").text = f"{title}  /  {scope}"
-    data[1][0].find(MAIN + "v").text = f"{len(rows)} line items for one assembly. Supply identifies items to make, purchase or obtain with another part."
+    data[1][0].find(MAIN + "v").text = note or f"{len(rows)} line items for one assembly. Supply identifies items to make, purchase or obtain with another part."
     odd, even = list(data)[3:]
     data.remove(odd)
     data.remove(even)
@@ -104,25 +142,25 @@ def make_sheet(template, rows, title, scope):
         number = index + 4
         row = deepcopy((odd, even)[index % 2])
         row.set("r", str(number))
-        wrapped = {"ID": 9, "Group": 15, "Part": 27, "Unit": 11, "Supply": 20, "Specification": 54}
-        lines = max(len(textwrap.wrap(part[field], width)) for field, width in wrapped.items())
-        row.set("ht", str(max(32, 15 * lines + 8)))
-        for field, cell in zip(SHEET_FIELDS, row, strict=True):
+        lines = max(len(textwrap.wrap(str(part[field]), width)) for field, width in wrapped.items())
+        row.set("ht", str(min(409, max(32, 15 * lines + 8))))
+        for field, cell in zip(fields, row, strict=True):
             letter = cell.get("r")[0]
             cell.set("r", f"{letter}{number}")
-            text = part[field]
-            if field == "Source":
+            text = str(part[field])
+            if field == "Source" and not note:
                 text = source_label(text)
             cell.find(MAIN + "v").text = text
-        if part["Source"]:
-            rid = f"rId{number}"
-            ET.SubElement(links, MAIN + "hyperlink", {"ref": f"H{number}", DOC_REL + "id": rid})
-            ET.SubElement(relationships, PKG_REL + "Relationship", {
-                "Id": rid, "Type": DOC_REL[1:-1] + "/hyperlink",
-                "Target": part["Source"], "TargetMode": "External",
-            })
+            if field in ("Source", "Evidence") and part[field]:
+                rid = f"rId{number}"
+                ET.SubElement(links, MAIN + "hyperlink", {"ref": cell.get("r"), DOC_REL + "id": rid})
+                ET.SubElement(relationships, PKG_REL + "Relationship", {
+                    "Id": rid, "Type": DOC_REL[1:-1] + "/hyperlink",
+                    "Target": part[field], "TargetMode": "External",
+                })
         data.append(row)
-    root.insert(list(root).index(data) + 1, ET.Element(MAIN + "autoFilter", {"ref": f"A3:H{3+len(rows)}"}))
+    last = data[2][-1].get("r")[0]
+    root.insert(list(root).index(data) + 1, ET.Element(MAIN + "autoFilter", {"ref": f"A3:{last}{3+len(rows)}"}))
     if len(links):
         root.insert(list(root).index(root.find(MAIN + "pageMargins")), links)
     # Keep the sourcing notes on the same landscape printed page as their part.
@@ -133,7 +171,7 @@ def make_sheet(template, rows, title, scope):
     return xml(root), xml(relationships)
 
 
-def write_workbook(path, parts, title, scopes):
+def workbook_files(parts, title, scopes, extra):
     # Layout is an editable two-sheet workbook. Rows 4 and 5 carry the alternating
     # styles. Keeping the template local lets installed demos run fully offline.
     with ZipFile(HERE / "layout.xlsx") as source:
@@ -141,26 +179,48 @@ def write_workbook(path, parts, title, scopes):
     workbook = ET.fromstring(members["xl/workbook.xml"])
     for sheet, scope in zip(workbook.findall(f".//{MAIN}sheet"), scopes, strict=True):
         sheet.set("name", scope)
+    if extra:
+        if {s.casefold() for s in scopes} & {s.casefold() for s in extra}:
+            raise ValueError("The installed and support scope names must differ from the procurement sheets")
+        rel_path, types_path = "xl/_rels/workbook.xml.rels", "[Content_Types].xml"
+        rels, types = ET.fromstring(members[rel_path]), ET.fromstring(members[types_path])
+        for i, (name, rows) in enumerate(extra.items(), 3):
+            member = f"xl/worksheets/sheet{i}.xml"
+            rid = f"rId{i}"
+            ET.SubElement(workbook.find(MAIN + "sheets"), MAIN + "sheet",
+                          {"name": name, "sheetId": str(i), DOC_REL + "id": rid})
+            ET.SubElement(rels, PKG_REL + "Relationship", Id=rid, Target="/" + member,
+                          Type=DOC_REL[1:-1] + "/worksheet")
+            ET.SubElement(types, "{http://schemas.openxmlformats.org/package/2006/content-types}Override",
+                          PartName="/" + member,
+                          ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml")
+            members[member], members[f"xl/worksheets/_rels/sheet{i}.xml.rels"] = make_sheet(
+                members["xl/worksheets/sheet1.xml"], rows, title, name, procurement.SHEETS[name][1])
+        members[rel_path], members[types_path] = xml(rels), xml(types)
     members["xl/workbook.xml"] = xml(workbook)
     for index, scope in enumerate(scopes, 1):
         member = f"xl/worksheets/sheet{index}.xml"
         relations = f"xl/worksheets/_rels/sheet{index}.xml.rels"
         rows = [part for part in parts if part["Scope"] == scope]
         members[member], members[relations] = make_sheet(members[member], rows, title, scope)
+    return members
+
+
+def write_workbook(path, members):
     with ZipFile(path, "w") as output:
         for name, data in sorted(members.items()):
             # ZipInfo's fixed DOS epoch keeps clean builds byte-for-byte stable.
             output.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
 
 
-def check(output, parts, title, scopes, guide):
+def check(output, parts, title, scopes, guide, extra, members):
     if read_parts(output / "bom.csv", scopes) != parts:
         raise ValueError("Delivered CSV differs from the source catalog")
     if (output / "boards.md").read_bytes() != guide:
         raise ValueError("Board guide differs from the recipe")
     with ZipFile(output / "bom.xlsx") as book:
         names = ET.fromstring(book.read("xl/workbook.xml")).findall(f".//{MAIN}sheet")
-        if [sheet.get("name") for sheet in names] != scopes:
+        if [sheet.get("name") for sheet in names] != [*scopes, *extra]:
             raise ValueError("Unexpected BOM sheet names")
         for index, scope in enumerate(scopes, 1):
             sheet = ET.fromstring(book.read(f"xl/worksheets/sheet{index}.xml"))
@@ -185,6 +245,9 @@ def check(output, parts, title, scopes, guide):
                     raise ValueError(f"Workbook content differs for {part['ID']}")
                 if part["Qty"] and row[3].get("t") != "n":
                     raise ValueError(f"Quantity must be numeric for {part['ID']}")
+        if extra and (sorted(book.namelist()) != sorted(members)
+                      or any(book.read(name) != data for name, data in members.items())):
+            raise ValueError("Workbook differs from the procurement recipe")
 
 
 def main():
@@ -197,12 +260,25 @@ def main():
     source = args.recipe / "catalog" / "parts.csv"
     parts = read_parts(source, scopes)
     guide = (args.recipe / "boards.md").read_bytes()
+    extra, files, originals = procurement.build(args.recipe, parts, scopes[0])
+    members = workbook_files(parts, title, scopes, extra)
+    folder = args.output / "procurement"
+    for name, digest in originals.items():
+        if procurement.file_hash(args.output / name) != digest:
+            raise ValueError(f"Delivered procurement input differs from the recipe: {name}")
     if not args.check:
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output / "bom.csv").write_bytes(source.read_bytes())
         (args.output / "boards.md").write_bytes(guide)
-        write_workbook(args.output / "bom.xlsx", parts, title, scopes)
-    check(args.output, parts, title, scopes, guide)
+        write_workbook(args.output / "bom.xlsx", members)
+        if files:
+            folder.mkdir(exist_ok=True)
+            for name, data in files.items():
+                (folder / name).write_bytes(data)
+    for name, data in files.items():
+        if (folder / name).read_bytes() != data:
+            raise ValueError(f"Delivered procurement/{name} differs from the recipe")
+    check(args.output, parts, title, scopes, guide, extra, members)
     print(f"Verified {len(parts)} catalog lines across {' and '.join(scopes)}.")
 
 

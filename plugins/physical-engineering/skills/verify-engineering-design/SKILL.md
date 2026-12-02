@@ -1,6 +1,6 @@
 ---
 name: verify-engineering-design
-description: Verify a multi-part assembly, its BOM and rebuild, or measure a CAD study against saved requirements. Preserve failures, unknowns and evidence.
+description: Measure CAD and populated board fit, inspect collisions, check native KiCad exports, reconcile placements and purchase quantities, and verify source rebuilds. Preserve failed and unknown results.
 ---
 
 # Verify an engineering design
@@ -17,6 +17,10 @@ sh "$PWD/first-take/rebuild.sh" "$PWD/rehearsal"
 ```
 
 The first command checks the inventory, remeasures exported geometry, reopens the BOM and checks local delivery links. The second rebuilds the reviewed source in a fresh directory and compares the result. Report which interfaces the recipe actually checked and which still need testing.
+
+For [installed fit](../../references/fit.md), retain the failed STEP pair, transform and overlap solids. A gap can still be too small after interference reaches zero. Recheck the original threshold. For moving parts, include the swept volume and specified play.
+
+For electronics, independently run the [native checks](../../references/board-design.md) on the proposed revision. Inspect missing STEP models, origins, units, layer stack, actual connectivity, exclusions and fabrication files. Reconcile each fitted reference with the [purchasing and placement records](../../references/procurement.md). The mechanical rebuild preserves supplied board files. Run KiCad again to establish electrical and layout results.
 
 ## Single part or two-part module
 

@@ -14,6 +14,7 @@ import build123d as bd
 PLUGIN = Path(__file__).resolve().parents[3] / 'plugins/physical-engineering'
 sys.path.insert(0, str(PLUGIN / 'scripts'))
 import compare_assembly
+import assembly
 
 
 class AssemblyRebuildTest(unittest.TestCase):
@@ -45,6 +46,35 @@ class AssemblyRebuildTest(unittest.TestCase):
         self.assertEqual(compare_assembly.compare_file(first, same)['named_leaves'], 1)
         with self.assertRaisesRegex(ValueError, 'symmetric difference'):
             compare_assembly.compare_file(first, changed)
+
+    def test_review_tracks_only_the_rebuilt_step_digest(self):
+        before = {'step_sha256': {'plate.step': 'a' * 64}, 'gap': 1.5, 'note': 'a' * 64}
+        after = {**before, 'step_sha256': {'plate.step': 'b' * 64}}
+        hashes = {'a' * 64: {'b' * 64}}
+        self.assertTrue(assembly.same_review(before, after, hashes))
+        self.assertFalse(assembly.same_review(before, before, hashes))
+        self.assertFalse(assembly.same_review(before, after, {}))
+        self.assertFalse(assembly.same_review(before, {**after, 'gap': 1.6}, hashes))
+        self.assertFalse(assembly.same_review(before, {**after, 'note': 'b' * 64}, hashes))
+
+    def test_earlier_whoop_measurements_keep_their_original_checks(self):
+        old = PLUGIN.parents[1] / 'docs/media/physical-engineering/assembly-rebuilds/whoop-65-measurements.json'
+        saved = json.loads(old.read_text())
+        fresh = json.loads(old.read_text())
+        for check in fresh['checks']:
+            if check['id'].startswith('component-'):
+                check['expected'] = 'Current geometry requirement'
+                actual = check['actual']
+                actual['bounds_error_mm'] = actual.pop('max_bounds_error_mm')
+                actual['symmetric_difference_mm3'] = 0.0
+        self.assertTrue(assembly.matches_measurements(fresh, saved, 'whoop-65'))
+        self.assertFalse(assembly.matches_measurements(fresh, saved, 'declared'))
+        frame = next(c for c in fresh['checks'] if c['id'] == 'component-frame')
+        frame['status'] = 'fail'
+        self.assertFalse(assembly.matches_measurements(fresh, saved, 'whoop-65'))
+        frame['status'] = 'pass'
+        frame['actual']['bounds_error_mm'] = .002
+        self.assertFalse(assembly.matches_measurements(fresh, saved, 'whoop-65'))
 
     def test_nested_component_exports_are_compared(self):
         original, rebuilt = self.root / 'first', self.root / 'second'

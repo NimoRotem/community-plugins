@@ -251,15 +251,23 @@ def verify(folder):
     try:
         tree = bd.import_step(source("assembly.step"))
         all_parts = list(nodes(tree))
-        parts = {path[1:]: shape for path, shape in all_parts[1:]}
+        parts = {path[1:]: shape for path, shape, _ in all_parts[1:]}
         if len(parts) != len(all_parts)-1 or {k[0] for k in parts} != set(COMPONENTS.values()):
             raise ValueError("STEP component labels are missing, unexpected or duplicated")
-        leaves = {path: shape for path, shape in parts.items() if not shape.children}
+        leaves = {path[1:]: shape for path, shape, is_leaf in all_parts[1:] if is_leaf}
         check("assembly", True, {"subsystems": len(COMPONENTS), "named_leaves": len(leaves),
                                  "size_mm": numbers(np.ptp(bounds(tree), axis=0))}, "Complete named subsystem assembly")
         check_bom(source("bom.csv"), parts, check)
+        glb = source("assembly.glb")
+        # Fit checks can attach triangulations and update OCCT's internal
+        # curves. Compare the freshly imported solids first so identical
+        # components avoid expensive coincident-face cuts. Keep report order.
+        component_checks = []
+        for name, label in COMPONENTS.items():
+            check_component(source(f"components/{name}.step"), parts[(label,)],
+                            lambda *args: component_checks.append(args))
         check_fit(parts, check)
-        preview = glb_bounds(source("assembly.glb"))
+        preview = glb_bounds(glb)
         if set(preview) != set(leaves):
             raise ValueError("STEP and GLB active scene have different named mesh occurrences")
         step_bounds = {key: bounds(shape) for key, shape in leaves.items()}
@@ -267,8 +275,8 @@ def verify(folder):
         error = max(errors.values())
         check("glb-assembly", error <= .15, {"named_meshes": len(preview), "max_bounds_drift_mm": round(error, 4)},
               "Indexed triangles for every STEP leaf, installed world bounds within 0.15 mm")
-        for name, label in COMPONENTS.items():
-            check_component(source(f"components/{name}.step"), parts[(label,)], check)
+        for args in component_checks:
+            check(*args)
         for name in PRINTS:
             check_print(source(f"print/{name}.stl"), parts.get((COMPONENTS.get(name),)), check)
         report["status"] = "pass" if all(c["status"] == "pass" for c in report["checks"]) else "fail"

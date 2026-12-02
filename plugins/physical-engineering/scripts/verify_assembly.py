@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from copy import copy
 import csv
 from decimal import Decimal, localcontext
 import hashlib
@@ -30,6 +29,7 @@ from scipy.spatial.transform import Rotation
 
 sys.dont_write_bytecode = True
 import verify_geometry as geometry
+import assembly_fit
 
 
 def numbers(values):
@@ -72,9 +72,11 @@ def bounds(shape):
 def nodes(shape, parent=None, path=()):
     world = (bd.Location() if parent is None else parent) * shape.location
     key = (*path, shape.label)
-    # Retain the imported topology. A deep copy can rewrite shared curves,
-    # obscuring exact identity with a component exported from the same CAD.
-    yield key, copy(shape).locate(world)
+    # Give OCCT's shared topology an independent placement. Rebuilding each
+    # Python assembly subtree here would repeatedly copy all its ancestors.
+    # The lightweight wrapper has no assembly tree, so retain leaf membership
+    # from the original hierarchy before descending into its local children.
+    yield key, bd.Compound.cast(shape.wrapped.Located(world.wrapped)), not bool(shape.children)
     for child in shape.children:
         yield from nodes(child, world, key)
 
@@ -324,6 +326,9 @@ def verify(folder, recipe):
     report = {"schema_version": 1, "status": "unknown", "checks": [], "inputs": {}}
 
     def source(name):
+        if (not isinstance(name, str) or '\\' in name or Path(name).is_absolute()
+                or '..' in Path(name).parts or Path(name).as_posix() != name):
+            raise ValueError(f"Expected relative exported file {name}")
         path = folder / name
         if not path.is_file() or path.is_symlink() or folder.resolve() not in path.resolve().parents:
             raise ValueError(f"Expected regular exported file {name}")
@@ -343,6 +348,9 @@ def verify(folder, recipe):
         contract = dict(config["inspection"])
         if contract.pop("method", "declared") != "declared":
             raise ValueError("Expected declared inspection method")
+        fits = contract.pop("fits", [])
+        if not isinstance(fits, list):
+            raise ValueError("Expected a list of STEP fit checks")
         if set(contract) != {"parts", "unmodeled", "gaps"} or not contract["parts"]:
             raise ValueError("Expected parts, unmodeled and gaps in assembly inspection")
         scopes = config["bom"]["scopes"]
@@ -361,11 +369,11 @@ def verify(folder, recipe):
             raise ValueError("Each installed BOM item must be modeled or documented as unmodeled")
         tree = bd.import_step(source("assembly.step"))
         all_nodes = list(nodes(tree))[1:]
-        parts = {"/".join(key[1:]): shape for key, shape in all_nodes}
+        parts = {"/".join(key[1:]): shape for key, shape, _ in all_nodes}
         if not all_nodes or len(parts) != len(all_nodes) or any(not name or "/" in name
-                                                              for key, _ in all_nodes for name in key[1:]):
+                                                              for key, _, _ in all_nodes for name in key[1:]):
             raise ValueError("Assembly requires unique, nonempty named paths")
-        leaves = {path: shape for path, shape in parts.items() if not shape.children}
+        leaves = {"/".join(key[1:]): shape for key, shape, is_leaf in all_nodes if is_leaf}
         ownership = {}
         files = set()
         installed = {}
@@ -432,6 +440,22 @@ def verify(folder, recipe):
             clearance = parts[a].distance_to(parts[b])
             check("gap-" + gap["id"], lo <= clearance <= hi,
                   {"nodes": [a, b], "measured_mm": round(clearance, 4)}, {"min_mm": lo, "max_mm": hi})
+        fit_ids = set()
+        for item in fits:
+            settings = dict(item)
+            name = settings.pop("id")
+            if not isinstance(name, str) or not name.strip() or name in fit_ids:
+                raise ValueError("Expected a unique nonempty fit ID")
+            fit_ids.add(name)
+            fixed, moving = settings.pop("fixed"), settings.pop("moving")
+            result = assembly_fit.inspect(source(fixed), source(moving), settings)
+            # Nearest points need not be unique on parallel faces. Keep the
+            # detailed witnesses in assembly-fit and gate on the distances here.
+            summary = result["summary"]
+            check("fit-" + name, summary["status"] == "pass",
+                  {"measured_mm": round(summary["measured_mm"], 7), "overlap_count": summary["overlap_count"],
+                   "pairwise_overlap_mm3": round(summary["pairwise_overlap_mm3"], 7)},
+                  {"fixed": fixed, "moving": moving, **result["settings"]})
         preview = {"/".join(path): box for path, box in glb_bounds(source("assembly.glb")).items()}
         if preview.keys() != leaves.keys():
             raise ValueError("Active GLB meshes differ from the STEP occurrence tree")

@@ -6,6 +6,21 @@ Three Codex skills help you create a design, check exported geometry against sav
 
 The plugin runs without the demo, its recording tools or this repository's test files. For a new assembly, start with your own brief and an empty directory. The [slot gauge walkthrough](references/new-assembly.md) shows every file and command for a small design with two printed parts and a measured gap. For a single solid, use the `mechanical-part` profile.
 
+## Design a product with electronics
+
+For a first run, [make a two-layer indicator board from an empty directory](references/new-board/README.md). Open the schematic before and after wiring. Watch three open connections fall to zero as you add copper. Inspect the populated STEP, BOM, placement file and fabrication ZIP. The example uses stock KiCad 9.0.2 libraries on macOS.
+
+Follow the [end-to-end workflow](references/product-workflow.md) to author the structure, [wire and route a native circuit](references/circuit-authoring.md), [check the board and export fabrication files](references/board-design.md), [measure collisions and moving clearances](references/fit.md), and [trace parts into a purchasing workbook and draft quote request](references/procurement.md). Native electronics work needs a separate KiCad installation. A mechanical-only build needs no KiCad or vendor account.
+
+```text
+Use $engineer-subsystem to design this product from my brief in an empty
+project. Save the CAD stages, native schematic, placement and routed board.
+Show one signal and its exact pins. Check the populated board against the
+housing and keep each failed revision. Rebuild the prints and assembly,
+trace a component into the purchasing workbook and prepare a quote request.
+Stop before sharing files or placing an order.
+```
+
 ## Supported designs
 
 | Profile | Use it for | Automated checks and outputs |
@@ -50,7 +65,7 @@ from the BOM, and rebuild the assembly from the handoff in a fresh directory.
 
 The [assembly guide](references/assembly-designs.md) covers runtime setup, authoring and verification. `assembly-init` copies a complete example when you want a starting model. `whoop-demo` reproduces the supplied aircraft with purchased board envelopes.
 
-For a new circuit, author the native schematic and board in an ECAD tool, run its electrical and layout checks and include those sources and reports with the recipe. The optional PCBA Engineering plugin can check supplied assembly data and export an assembly packet. A mechanical fit check alone covers only the modeled interfaces.
+Use `scripts/circuit.py` for supported edits to a native KiCad project and `scripts/board.py` for verification and export. Keep routing decisions and source revisions in the project. The optional PCBA Engineering plugin can provide an additional assembly review.
 
 ## Start your own part
 
@@ -121,6 +136,8 @@ The supported drone variants are battery A/B (100 × 35 × 25 / 100 × 40 × 25 
 See the [example brief](references/drone-brief.md), [session guide](references/session-guide.md), [demo video](../../docs/media/physical-engineering/README.md) and [recording runbook](../../docs/physical-engineering-demo-runbook.md). Companion media and render dependencies are outside the installable package.
 
 ## Data flow and scope
+
+Native electronics commands run a separately installed KiCad CLI. Saved zone refill can also run a matching KiCad Python interpreter. Use trusted executables, projects and libraries. The commands copy project files into a working directory and save local reports. Review the whole handoff before sharing it, especially native files, logs, source paths and any supplier evidence you included. The quote tool prepares a local request. Sending files and purchasing require separate authorization.
 
 The package declares Read and Write for selected local study, runtime and handoff directories. It executes Python model source and Text-to-CAD commands. Review source received from others before execution; this is not a sandbox for untrusted scripts. Setup downloads pinned public Python dependencies. CAD executes locally and serves its viewer on loopback, with study-specific state and upstream telemetry disabled through `CAD_TELEMETRY=0` and `DO_NOT_TRACK=1`.
 

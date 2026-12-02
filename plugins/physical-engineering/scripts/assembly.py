@@ -19,10 +19,10 @@ REQUIRED = {'assembly.step', 'assembly.glb', 'preview.png', 'viewer.html', 'bom.
             'bom.xlsx', 'boards.md', 'measurements.json', 'rebuild.sh', 'README.md',
             'source/design/assembly.json'}
 SCRIPTS = ('engineering.py', 'cad_backend.py', 'assembly.py', 'verify_assembly.py', 'verify_geometry.py',
-           'compare_assembly.py',
+           'compare_assembly.py', 'assembly_fit.py', 'board.py', 'circuit.py',
            'rebuild_assembly.sh', 'requirements.txt')
 RECIPE_FILES = ('assembly.json', 'handoff.md', 'boards.md', 'catalog/parts.csv')
-GENERATED = {RECEIPT, 'boards', 'boards.md', 'bom.csv', 'bom.xlsx', 'viewer.html',
+GENERATED = {RECEIPT, 'boards', 'boards.md', 'bom.csv', 'bom.xlsx', 'viewer.html', 'procurement',
              'preview.png', 'measurements.json', 'README.md', 'rebuild.sh'}
 
 
@@ -54,6 +54,9 @@ def copy_recipe(recipe, destination):
         shutil.copyfile(relative(recipe, name), target)
     if not relative(recipe, 'geometry/build.py').is_file():
         raise Refused('The recipe requires geometry/build.py')
+    procurement = relative(recipe, 'catalog/procurement.json')
+    if procurement.exists():
+        shutil.copyfile(procurement, destination / 'catalog/procurement.json')
     copy_sources(recipe / 'geometry', destination / 'geometry')
     if (recipe / 'boards').exists():
         copy_sources(relative(recipe, 'boards'), destination / 'boards')
@@ -70,13 +73,13 @@ def initialize(template, output):
     return {'status': 'initialized', 'design': config['id'], 'recipe': str(output)}
 
 
-def run_stage(runtime, script, output, env, *args):
+def run_stage(runtime, script, output, env, *args, minutes=10):
     try:
         proc = subprocess.run([str(executable(runtime, 'python')), '-E', '-s', '-B', str(script),
                                str(output), *map(str, args)], cwd=output, env=env,
-                              capture_output=True, text=True, timeout=600)
+                              capture_output=True, text=True, timeout=60 * minutes)
     except subprocess.TimeoutExpired as exc:
-        raise Refused(f'{script.parent.name}/{script.name} timed out after 10 minutes') from exc
+        raise Refused(f'{script.parent.name}/{script.name} timed out after {minutes} minutes') from exc
     if proc.returncode:
         detail = (proc.stderr.strip() or proc.stdout.strip())[-2600:]
         raise Refused(f'{script.parent.name}/{script.name} failed ({proc.returncode})\n{detail}')
@@ -146,6 +149,25 @@ def measure(scripts, recipe, method, output, runtime, env, report):
     return check_report(report)
 
 
+def matches_measurements(fresh, saved, method):
+    """Read earlier Whoop reports only after the current, stricter checks pass."""
+    if fresh == saved:
+        return True
+    if method != 'whoop-65' or len(fresh['checks']) != len(saved['checks']):
+        return False
+    legacy = ('Valid component with the assembled solid count, world bounds within 0.01 mm '
+              'and volume within 0.01 mm³')
+    checks = []
+    for new, old in zip(fresh['checks'], saved['checks']):
+        if new['id'].startswith('component-') and old.get('expected') == legacy:
+            actual = dict(new['actual'])
+            actual.pop('symmetric_difference_mm3')
+            actual['max_bounds_error_mm'] = actual.pop('bounds_error_mm')
+            new = {**new, 'actual': actual, 'expected': legacy}
+        checks.append(new)
+    return {**fresh, 'checks': checks} == saved
+
+
 def verify(output, runtime):
     inspect_receipt(output)
     runtime_versions(runtime)
@@ -156,7 +178,7 @@ def verify(output, runtime):
         env = environment(Path(tmp) / 'state')
         fresh = measure(scripts, recipe, method, output, runtime, env, Path(tmp) / 'measurements.json')
         run_stage(runtime, scripts / 'assembly_catalog/build.py', output, env, recipe, '--check')
-        if fresh != check_report(output / 'measurements.json'):
+        if not matches_measurements(fresh, check_report(output / 'measurements.json'), method):
             raise Refused('New measured result differs from the delivered report')
         check_delivery_links(output)
     return {'status': 'pass', 'handoff': str(output), 'checks': len(fresh['checks'])}
@@ -165,6 +187,40 @@ def verify(output, runtime):
 def check_destination(output):
     if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
         raise Refused('Choose a new or empty output directory. The existing handoff is preserved.')
+
+
+def fit(fixed, moving, output, runtime, settings):
+    """Preserve both passing and failing candidates, separate from final handoffs."""
+    check_destination(output)
+    runtime_versions(runtime)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.fit-', dir=output.parent) as tmp:
+        stage = Path(tmp) / 'result'
+        stage.mkdir()
+        config = Path(tmp) / 'settings.json'
+        write_json(config, settings)
+        run_stage(runtime, PACKAGE / 'scripts/assembly_fit.py', stage, environment(Path(tmp) / 'state'),
+                  fixed, moving, config)
+        report = read_json(stage / 'fit.json')
+        check_destination(output)
+        stage.rename(output)
+    return {**report['summary'], 'report': str(output / 'fit.json'), 'preview': str(output / 'fit.step')}
+
+
+def same_review(before, after, step_hashes, *, digest_field=False):
+    """Allow only updated references to the same independently compared STEP export."""
+    if type(before) is not type(after):
+        return False
+    if isinstance(before, dict):
+        return before.keys() == after.keys() and all(
+            same_review(value, after[key], step_hashes, digest_field=digest_field or key.endswith('sha256'))
+            for key, value in before.items())
+    if isinstance(before, list):
+        return len(before) == len(after) and all(
+            same_review(a, b, step_hashes, digest_field=digest_field) for a, b in zip(before, after))
+    if digest_field and isinstance(before, str) and before in step_hashes:
+        return after in step_hashes[before]
+    return before == after
 
 
 def compare(baseline, rebuilt, runtime, env):
@@ -179,11 +235,17 @@ def compare(baseline, rebuilt, runtime, env):
         report = Path(tmp) / 'comparison.json'
         run_stage(runtime, PACKAGE / 'scripts/compare_assembly.py', rebuilt, env, baseline, report)
         step_comparison = read_json(report)
+    step_hashes = {}
+    for name in step_comparison['files']:
+        step_hashes.setdefault(expected[name], set()).add(current[name])
     for name, actual in current.items():
         # STEP headers include timestamps, and the measurement report records
         # their raw digests. Exempt only the exports we actually compared.
         if name == 'measurements.json' or name in step_comparison['files']:
             continue
+        if name.startswith('reviews/') and name.endswith('.json'):
+            if same_review(read_json(baseline / name), read_json(rebuilt / name), step_hashes):
+                continue
         if expected[name] != actual:
             raise Refused(f'Rebuilt {name} differs from the baseline')
     return {'status': 'pass', 'baseline_manifest_sha256': digest(baseline / RECEIPT),
@@ -209,7 +271,9 @@ def build(recipe, output, runtime, baseline=None):
         src = stage / 'source/design'
         scripts = stage / 'source/scripts'
         env = environment(Path(tmp) / 'state')
-        run_stage(runtime, src / 'geometry/build.py', stage, env)
+        # A complete recipe can generate several intermediate solids and run
+        # its own engineering checks before handing back the final geometry.
+        run_stage(runtime, src / 'geometry/build.py', stage, env, minutes=20)
         for name in sorted(GENERATED):
             target = stage / name
             if target.is_symlink() or target.exists():
