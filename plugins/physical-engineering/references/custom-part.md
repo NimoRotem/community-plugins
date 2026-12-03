@@ -7,7 +7,17 @@ uses STEP/STL readback and never imports that source to determine acceptance.
 
 ## Start from your brief
 
-Prepare a requirements file using the contract below, then run:
+Prepare the [CAD runtime](assembly-designs.md#prepare-the-runtime-once) and set `PE_STUDY` to a new directory. For a first run with the sensor plate, use the commands below. Bare `init` selects `mechanical-part`.
+
+```sh
+export PE_STUDY="$PWD/plate-study"
+python3.14 "$PE_PLUGIN/scripts/engineering.py" init "$PE_STUDY"
+python3.14 "$PE_PLUGIN/scripts/engineering.py" build "$PE_STUDY"
+python3.14 "$PE_PLUGIN/scripts/engineering.py" verify "$PE_STUDY"
+python3.14 "$PE_PLUGIN/scripts/engineering.py" resume "$PE_STUDY"
+```
+
+For your own part, choose a separate empty study directory. Prepare a requirements file using the contract below, then initialize the study.
 
 ```sh
 python3.14 "$PE_PLUGIN/scripts/engineering.py" init "$PE_STUDY" \

@@ -1,4 +1,4 @@
-# Build and rehearse a multi-part assembly
+# Build and verify a multi-part assembly
 
 Use this workflow for an enclosure, fixture, or other assembly with multiple fitted parts and a bill of materials. Start with the user's brief and a directory in their workspace. The builder runs the CAD source you write, checks its exports against your declared limits and packages the result.
 
@@ -14,7 +14,7 @@ python3 "$PE_PLUGIN/scripts/engineering.py" setup --runtime "$PE_RUNTIME"
 
 ## Start a new design
 
-Record the mating features, coordinate system and measurable limits from the brief. Create an empty recipe directory and write the files in the table below. The [two-jaw gauge walkthrough](new-assembly.md) includes the complete contents of a small design you can build in an empty workspace.
+Record the mating features, coordinate system and measurable limits from the brief. The [display and window walkthrough](imported-assembly.md) starts with a supplied STEP and part record. The [two-jaw gauge walkthrough](new-assembly.md) builds both parts from scratch. Each gives the contents of a complete recipe.
 
 ```sh
 mkdir -p "$PWD/my-design/geometry" "$PWD/my-design/catalog"
@@ -45,12 +45,27 @@ python3 "$PE_PLUGIN/scripts/engineering.py" assembly-init "$PWD/my-design" --fro
 | assembly.json | Design ID, display title, component to isolate, exploded-view offsets, BOM worksheet names and inspection requirements |
 | geometry/build.py | Editable CAD generator. Its single argument is the output directory. Export a named assembly.step and matching assembly.glb, installed-coordinate component STEP files under components/, and bed-oriented STL files under print/. Use unique node names among siblings. The viewer reads named groups directly below the single GLB root. |
 | catalog/parts.csv | Stable ID, scope, group, part, fitted quantity and unit, purchasing or make instructions, specification and source. Use the first configured scope for fitted items. Include hardware, connectors, wiring and applied materials. Classify supporting supplies in the other scope. A local source link names a file shipped in the handoff. |
+| Optional `inputs/` | With `"include_inputs": true` in assembly.json, package selected external files, such as an enclosure STEP, supplier drawing, parts export, analysis script or solver report. The handoff preserves these under `source/design/inputs/`. |
 | boards.md and optional boards/ | Record the board revision, mounting datums, connectors and service space. Document which details come from a manufacturer, a measurement or an assumption. Place supplied native ECAD sources in boards/ to carry them into the delivery. Electrical fabrication readiness requires its own design checks. |
 | handoff.md | Assembly notes, open physical tests, and instructions specific to this design. This becomes the delivered README. |
 
-The recipe's geometry script is executable Python. Review externally supplied scripts before use. All of a design's geometry modules and source assets belong in its geometry directory. Have the script write the geometry exports only. The builder owns the board attachments, BOM, viewer, preview, measurement report, README, rebuild script and manifest.
+Review externally supplied code before building. The builder runs `geometry/build.py` and copies the recipe's geometry modules under `source/design/geometry/`. Write geometry exports to the output directory. The builder manages the board attachments, BOM, viewer, preview, measurement report, README, rebuild script and manifest.
 
-For a custom board, follow the [product workflow](product-workflow.md) to author the schematic and layout, check them in KiCad and export fabrication files. Carry the revision, native sources, local libraries and reports in `boards/`. Add [procurement data](procurement.md) in `catalog/procurement.json` to trace each installed reference to a purchase line and a local quote request. Omit that file to keep the original two-sheet workbook. Review actual supplier terms separately.
+For a custom board, follow the [product workflow](product-workflow.md) to author the schematic and layout, run native checks and export fabrication files. KiCad has dedicated commands. Other editors can supply the equivalent files. Carry the revision, native sources, local libraries and reports in `boards/`. Add [procurement data](procurement.md) in `catalog/procurement.json` to trace each installed reference to a purchase line and a local quote request. Omit that file to keep the original two-sheet workbook. Review actual supplier terms separately.
+
+## Bring in work from other tools
+
+Keep native designs in their authoring tools. Copy the exact files this revision needs into `inputs/`. A STEP export supplies solids for measurement. Its editable feature history stays in the native project. Record the revision, configuration, units and placement datums in `handoff.md`. Include native files only when the recipient needs them and may receive them.
+
+| Where you refer to an input | Example |
+| --- | --- |
+| Python in `geometry/build.py` | `Path(__file__).resolve().parents[1] / "inputs/vendor/display.step"` |
+| An `inspection.fits` path, a `catalog/parts.csv` Source, or a link in `handoff.md` | `source/design/inputs/vendor/display.step` |
+| An [exchange record](tool-exchange.md) created against the recipe | `inputs/vendor/display.step` |
+
+For a thermal report, record the exact CAD export, solver deck, script and output together. A change to one of those files invalidates the record. Build and verification list the IDs they checked under `exchange_records`, separately from the geometry checks. Storing a report leaves the solver run to you. Record its version, settings, assumptions and results. Identify any conclusions still awaiting review.
+
+**Review the contents, then set `"include_inputs": true` at the top level of `assembly.json`.** A recipe with an `inputs/` directory stops before packaging unless you opt in. The builder copies regular files recursively, including files without exchange records. Remove secrets, private supplier terms and unrelated exports. Symlinks and hidden paths are refused. The copy skips Finder's `.DS_Store` files and Python `__pycache__` directories. Keep generated results outside `inputs/` while building. The board purchasing workflow expects its own exports under `boards/` as described in the [procurement guide](procurement.md).
 
 ## Describe what to measure
 
@@ -70,7 +85,7 @@ Use **rebuild.sh** to generate a separate output from the delivered source. It r
 
 You can export intermediate design stages under `features/*.step`. Reproduction compares those solids too. STEP headers can contain different export timestamps. In `reviews/*.json`, a field ending in `sha256` may track a changed digest only when it matches the corresponding compared export. All other review values must agree.
 
-The print meshes, colored assembly, viewer, still image, board guide, BOM and source must match byte for byte. A physical prototype, electrical test or flight is additional evidence.
+The print meshes, colored assembly, viewer, still image, board guide, BOM, source and supplied inputs must match byte for byte. Keep physical measurements and electrical tests with the revision you tested.
 
 ## Account for cut stock and other measured quantities
 

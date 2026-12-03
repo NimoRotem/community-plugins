@@ -30,6 +30,7 @@ from scipy.spatial.transform import Rotation
 sys.dont_write_bytecode = True
 import verify_geometry as geometry
 import assembly_fit
+from engineering import digest
 
 
 def numbers(values):
@@ -332,7 +333,7 @@ def verify(folder, recipe):
         path = folder / name
         if not path.is_file() or path.is_symlink() or folder.resolve() not in path.resolve().parents:
             raise ValueError(f"Expected regular exported file {name}")
-        report["inputs"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        report["inputs"][name] = digest(path)
         return path
 
     def check(name, passed, actual, expected):

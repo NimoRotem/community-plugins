@@ -1,157 +1,112 @@
-# Physical Engineering
+# Physical Engineering for Codex
 
-**From an engineering brief to measured CAD and a repeatable handoff.**
+Use Codex to carry a design change across mechanical CAD, PCB layout, simulation, sourcing and product lifecycle management (PLM). Start with a brief or bring the files your team already works in. Keep the editable designs, the reasons for each decision and the checks another engineer can repeat.
 
-Three Codex skills help you create a design, check exported geometry against saved requirements, and deliver editable source with rebuild instructions. Studies preserve requirement revisions, failed measurements and output hashes. Text-to-CAD supplies the CAD execution and viewing tools; this plugin supplies the engineering workflow and independent checks.
+For example, a replacement connector can pass every PCB design rule and still hit the lid. Ask Codex to measure the installed gap, show the collision, compare a revised layout and trace the replacement into the bill of materials (BOM). If an analysis used the old board, Codex can flag the changed input before someone signs off on the report.
 
-The plugin runs without the demo, its recording tools or this repository's test files. For a new assembly, start with your own brief and an empty directory. The [slot gauge walkthrough](references/new-assembly.md) shows every file and command for a small design with two printed parts and a measured gap. For a single solid, use the `mechanical-part` profile.
+**[Follow a design change](references/product-workflow.md)** · **[See what each tool exchanges](references/tool-exchange.md)** · **[Install](#install)**
 
-## Design a product with electronics
+## Start with the question you have
 
-For a first run, [make a two-layer indicator board from an empty directory](references/new-board/README.md). Open the schematic before and after wiring. Watch three open connections fall to zero as you add copper. Inspect the populated STEP, BOM, placement file and fabrication ZIP. The example uses stock KiCad 9.0.2 libraries on macOS.
+| What you have | What Codex can do |
+| --- | --- |
+| A part to design | [Build a parametric model](references/custom-part.md), export STEP and STL, and check dimensions, bores, keepouts and mass against a saved brief. |
+| A housing and a board from different tools | Inspect the exported bodies, then [measure installed fit](references/fit.md) between two STEP files. Open the interference solid in CAD. [Repeat the FreeCAD, Onshape and Altium file checks](references/step-examples.md). |
+| A board to design or revise | [Work in a native KiCad project](references/circuit-authoring.md), check connections and routing, then [export](references/board-design.md) fabrication files, placements and a populated STEP. |
+| A PLM export, supplier change or analysis result | [Track the files behind a decision](references/tool-exchange.md). Record a model, script and report together. Find which recorded files changed before reusing the result. |
+| A product to build | [Assemble and verify parts](references/assembly-designs.md), explore an exploded view, and [trace fitted quantities to purchase quantities](references/procurement.md) in a workbook and draft quote request. Rebuild from the handoff in a fresh directory. |
 
-Follow the [end-to-end workflow](references/product-workflow.md) to author the structure, [wire and route a native circuit](references/circuit-authoring.md), [check the board and export fabrication files](references/board-design.md), [measure collisions and moving clearances](references/fit.md), and [trace parts into a purchasing workbook and draft quote request](references/procurement.md). Native electronics work needs a separate KiCad installation. A mechanical-only build needs no KiCad or vendor account.
+Keep editing in the tool that owns each design. KiCad has dedicated commands. FreeCAD, Onshape and Altium Designer can contribute **exported geometry**. Keep their native files or document versions for the next edit. Bring simulation, PLM and supplier data in as selected files, with any scripts used to transform them. The [exchange guide](references/tool-exchange.md) explains which checks run automatically and where a person or another tool takes over.
+
+[![A supplier substitution in a handheld. Both displays fit without collision, but the replacement misses the clearance requirement.](assets/display-clearance.svg)](references/imported-assembly.md)
+
+[Run the display comparison](references/imported-assembly.md) from a parts row and a STEP model. The assembly rebuild repeats the gap measurement.
+
+## Try it in Codex
+
+Select **Physical Engineering** in Codex and open the project folder. Start from a brief or pick up an existing design at any of these steps.
+
+**Design** a handheld console around parts you already have.
 
 ```text
-Use $engineer-subsystem to design this product from my brief in an empty
-project. Save the CAD stages, native schematic, placement and routed board.
-Show one signal and its exact pins. Check the populated board against the
-housing and keep each failed revision. Rebuild the prints and assembly,
-trace a component into the purchasing workbook and prepare a quote request.
-Stop before sharing files or placing an order.
+Use $engineer-subsystem. Build a handheld around the display drawing,
+button travel and board outline in this folder. Keep the connector
+accessible. Show the editable shell, the installed stack and the smallest
+gap. Flag any dimensions you had to assume.
 ```
 
-## Supported designs
+**Verify** a change across two editors.
 
-| Profile | Use it for | Automated checks and outputs |
-| --- | --- | --- |
-| `mechanical-part` | A custom single-solid mechanical part: a plate, mount, spacer or other shape expressed in build123d. Includes a sensor plate starter. | Declared dimensions, envelope, volume/mass, Z-axis through bores and box keepouts; STEP/STL consistency. Source, CAD, measurements, BOM and rebuild command. |
-| `drone-module` | The bundled two-part battery tray and removable electronics bridge. | Specialized interface, clearance, support, insertion, planar-wall and interference checks; also a dimensioned PDF with automated content readback. |
+```text
+Use $verify-engineering-design. Our plant monitor lid is in Onshape and
+the populated board came from KiCad. Compare both board revisions against
+the exported lid at the mounting datums. We need 0.5 mm above the tallest
+part. Show me where the gap is tightest and which packages lack models.
+```
 
-For a **multi-part product**, start with [an editable assembly design](references/assembly-designs.md). One build creates the named STEP and GLB assembly, individual components and prints, a board guide, a formatted Excel BOM, an interactive viewer and a rebuildable handoff. The included sensor enclosure exercises this workflow with a different board, enclosure, hardware and verification rules.
+**Hand off** a revision another engineer can reproduce.
 
-For the **complete tiny whoop aircraft**, use [Whoop 65](references/whoop-65.md). The `whoop-demo` command builds its frame, snap dock, canopy, fitted electronics and propulsion, local interactive viewer, Excel BOM and rebuild receipt in one pass.
+```text
+Use $prepare-engineering-handoff. Reconcile the fitted parts with the PLM
+export and supplier pack sizes for 20 units. Rebuild the assembly. Tell me
+which checks you reran, which reports came from others and what still
+needs bench testing. Keep the supplier request local.
+```
 
-The generic profile checks declared properties, not arbitrary engineering intent. A bounding dimension is not a minimum wall thickness; a mass estimate is not a strength calculation. Requirements outside the available measurement methods remain unresolved. Multi-part assemblies need an appropriate specialized checker; the drone's checks do not apply automatically to a new assembly.
+## Install
 
-The [custom-part guide](references/custom-part.md) defines the model/export contract and the supported requirements. The [drone design rationale](references/design-rationale.md) explains the example's hardware assumptions.
-
-## Install and prerequisites
-
-Target host: macOS arm64, Python 3.14, `uv`, Codex, and Text-to-CAD 0.10.3. Repository tests also need Node.js 22.19 or newer.
-
-For a checkout of this PR:
+For the published plugin, add the community marketplace and install Physical Engineering. Skip the first command if the marketplace already includes this package. To try a change under review, replace `main` with its commit SHA.
 
 ```sh
-codex plugin marketplace add /absolute/path/to/community-plugins
+codex plugin marketplace add openai/community-plugins --ref main \
+  --sparse .agents/plugins --sparse plugins/physical-engineering
 codex plugin add physical-engineering@community-plugins
 codex plugin list --marketplace community-plugins --json
 ```
 
-Start a fresh Codex session after installation. To install a GitHub candidate, use the repository's documented marketplace flow with its actual immutable revision and sparse paths `.agents/plugins` and `plugins/physical-engineering`. A local source copy is not evidence that Codex loaded an installed plugin.
+Start a fresh Codex session. For a local checkout, use `codex plugin marketplace add /absolute/path/to/community-plugins` as the first command instead. See the [repository instructions](https://github.com/openai/community-plugins#add-it-to-codex) for the Desktop flow. For shell commands set `PE_PLUGIN` to the directory containing this README and `scripts/` in the version you are using.
 
-Text-to-CAD is a separate dependency. Its [0.10.3 installation guide](https://github.com/earthtojake/text-to-cad/blob/v0.10.3/docs/install.md) covers installation, restart and telemetry. Review the installer's dry run before using `--only codex --no-telemetry`: it can replace an existing CAD plugin or change its active server. The helper below uses a separate pinned runtime and study-specific state without replacing that installation.
+Install only what the task needs. See [compatibility and test coverage](references/compatibility.md).
 
-## Start your own assembly
+- **Check recorded files** with the Python standard library using `scripts/exchange.py`.
+- **Measure solids or build CAD** with the [pinned local runtime](references/assembly-designs.md#prepare-the-runtime-once). The tested target is Apple silicon macOS, Python 3.14 and uv. Setup installs build123d and Text-to-CAD dependencies. The [Text-to-CAD editor tools](https://github.com/earthtojake/text-to-cad/blob/v0.10.3/docs/install.md) have their own optional Codex setup.
+- **Edit or check a native board** with a separate [KiCad installation](references/board-design.md). You can measure an already exported STEP without installing the board editor.
 
-Ask Codex to work from the actual interfaces and acceptance criteria. For example,
+### First measurement
 
-```text
-Use $engineer-subsystem to design a two-piece gauge in an empty project.
-The jaws are 8 × 20 × 4 mm and the gap must be 4.0 ± 0.1 mm. Make each
-jaw independently printable. Show the measured STEP gap, link the prints
-from the BOM, and rebuild the assembly from the handoff in a fresh directory.
-```
-
-The [assembly guide](references/assembly-designs.md) covers runtime setup, authoring and verification. `assembly-init` copies a complete example when you want a starting model. `whoop-demo` reproduces the supplied aircraft with purchased board envelopes.
-
-Use `scripts/circuit.py` for supported edits to a native KiCad project and `scripts/board.py` for verification and export. Keep routing decisions and source revisions in the project. The optional PCBA Engineering plugin can provide an additional assembly review.
-
-## Start your own part
-
-Ask Codex:
-
-```text
-Use $engineer-subsystem to create a mechanical-part study from my brief
-in a new directory. Record measurable requirements before building.
-Author the CAD source, measure the actual exports, and preserve failures.
-Identify requirements the available checker cannot assess.
-```
-
-For a runnable starter, use the sensor plate and then adapt its requirements and source:
+With the CAD runtime ready, try two solids already exported in the same installed coordinates. Use a new output directory and your actual clearance requirement.
 
 ```sh
-PE_PLUGIN="/absolute/path/to/physical-engineering"
-PE_STUDY="/absolute/path/to/new-part-study"
-export PE_RUNTIME="/absolute/path/to/physical-engineering-runtime"
-
-python3.14 "$PE_PLUGIN/scripts/engineering.py" setup --runtime "$PE_RUNTIME"
-python3.14 "$PE_PLUGIN/scripts/engineering.py" init "$PE_STUDY" --profile mechanical-part
-python3.14 "$PE_PLUGIN/scripts/engineering.py" build "$PE_STUDY"
-python3.14 "$PE_PLUGIN/scripts/engineering.py" verify "$PE_STUDY"
-python3.14 "$PE_PLUGIN/scripts/engineering.py" resume "$PE_STUDY"
+python3 "$PE_PLUGIN/scripts/engineering.py" inspect-step board.step
+python3 "$PE_PLUGIN/scripts/engineering.py" assembly-fit lid.step board.step fit-01 --min-mm 0.5
 ```
 
-Use `init STUDY --profile mechanical-part --requirements brief.json` for your own validated requirements. Edit the study's `src/model.py` to implement the brief; the included model is a plate starter, not a universal shape generator. The installed verifier stays outside editable source.
+Read `fit-01/fit.json` and open `fit-01/fit.step`. Compare the inventory with the fitted parts list. A missing model cannot collide. A failed clearance keeps its measurements. A collision also produces `interference.step`. If the files have different origins, [supply the installation transform](references/fit.md).
 
-Save a revised requirements file, then run each command separately:
+## Worked examples
 
-```sh
-python3.14 "$PE_PLUGIN/scripts/engineering.py" change "$PE_STUDY" --requirements revised-brief.json --reason "Move the mounting interface"
-python3.14 "$PE_PLUGIN/scripts/engineering.py" verify "$PE_STUDY"
-# Inspect the real result against the unchanged geometry before revising source.
-python3.14 "$PE_PLUGIN/scripts/engineering.py" build "$PE_STUDY"
-python3.14 "$PE_PLUGIN/scripts/engineering.py" handoff "$PE_STUDY"
-```
-
-Changing requirements preserves old geometry. It does not guarantee a failure: show what the checker actually measures. A build snapshots the current source and active requirements; a handoff rebuilds and checks every delivered file.
-
-## The three skills
-
-| Skill | Result |
+| Start here | What you can repeat |
 | --- | --- |
-| `engineer-subsystem` | Select a supported profile, establish requirements, author or revise the model, resume a saved study |
-| `verify-engineering-design` | Measure actual exports; preserve pass, fail or unknown results with their provenance |
-| `prepare-engineering-handoff` | Regenerate a consistent delivery and rebuild it in a separate destination |
+| [Handheld display and window](references/imported-assembly.md) | Bring a supplied solid into a new assembly, check the gap and rebuild with the original inputs. |
+| [Two-piece gauge](references/new-assembly.md) | Write a complete assembly from an empty directory and measure a slot between two printable parts. |
+| [Indicator PCB](references/new-board/README.md) | Create an editable schematic and board, resolve open connections and inspect the exported files. |
+| [Sensor enclosure](references/assembly-designs.md) | Copy a working recipe with `assembly-init`, inspect the housing and board, and substitute your interfaces. |
+| [Lantern 65 film](https://github.com/openai/community-plugins/tree/main/docs/media/physical-engineering/lantern-65) | Follow a custom board from schematic to frame clearance and a supplier quote. The [Whoop 65 recipe](references/whoop-65.md) uses purchased board envelopes. The [tray exercise](references/session-guide.md) has its own inspection rules. |
 
-Each study has an authoritative `study.json`, generated `context.md`, editable `src/`, preserved `runs/` and a selected `handoff/`. Hashes detect changed inputs and stale artifacts; they do not authenticate untrusted code or make writable local evidence tamper-proof. An installed checker/runtime change requires a new study, preserving the original evidence.
+For new single-part studies, `init` now defaults to `mechanical-part`. Select `--profile drone-module` explicitly for the tray exercise. For a new multi-part product, use the [general assembly recipe](references/assembly-designs.md). Existing studies retain their saved profile.
 
-Execute a delivered handoff with a new destination:
+<a id="data-flow-and-scope"></a>
 
-```sh
-PE_RUNTIME="/absolute/path/to/rebuild-runtime" \
-  sh "$PE_STUDY/handoff/reproduce.sh" /absolute/path/to/new-rebuild-study
-```
+## Permissions
 
-Use a separately prepared runtime for a cold-runtime check. The rebuild compares measured values and the actual named STEP solids using
-native Boolean differences. Fixed numerical limits are recorded in its receipt;
-STEP metadata can differ between exports.
+The plugin reads and writes local project, runtime and delivery files. CAD setup downloads pinned dependencies. Builds execute Python, native tools and reviewed project code. Inspect received source, shell scripts, libraries and executables before running them. The CAD backend uses local state and disables upstream telemetry. Codex still uses the model provider and policies configured by its host.
 
-## Optional drone example
+If an assembly recipe contains `inputs/`, review that directory and set `"include_inputs": true` in `assembly.json` to package it. Review the delivery before sharing it. Editable sources, analysis inputs, native board files, supplier terms, logs and viewer links can contain sensitive information. Treat viewer URL tokens as credentials. A quote request is prepared locally. Get approval before disclosure and separate approval before purchase or release.
 
-Use `init STUDY --profile drone-module` (also the backward-compatible default), then build and verify. Change with `change STUDY --battery B --reason TEXT`, verify the old geometry, then rebuild and hand off. The transfer exercise uses `--frame-pitch-x 110`.
+A passing check covers the specified files, models and limits. Physical fit, electrical performance, environmental tests and any regulated product approvals need their own evidence.
 
-The supported drone variants are battery A/B (100 × 35 × 25 / 100 × 40 × 25 mm) and frame X pitch 100/110 mm. Board mounts remain 30 × 30 mm. The old 36.5 mm cavity gives −1.75 mm clearance per side for battery B; widening it to 41.5 mm restores +0.75 mm. These values belong to this example, not the general workflow.
+## Development
 
-See the [example brief](references/drone-brief.md), [session guide](references/session-guide.md), [demo video](../../docs/media/physical-engineering/README.md) and [recording runbook](../../docs/physical-engineering-demo-runbook.md). Companion media and render dependencies are outside the installable package.
+From the repository root, set `PE_RUNTIME` to the prepared runtime, export `PE_PYTHON="$PE_RUNTIME/bin/python"`, and run `npm run test:physical-engineering`. See the [test guide](https://github.com/openai/community-plugins/tree/main/tests/physical-engineering) for native prerequisites and skips.
 
-## Data flow and scope
-
-Native electronics commands run a separately installed KiCad CLI. Saved zone refill can also run a matching KiCad Python interpreter. Use trusted executables, projects and libraries. The commands copy project files into a working directory and save local reports. Review the whole handoff before sharing it, especially native files, logs, source paths and any supplier evidence you included. The quote tool prepares a local request. Sending files and purchasing require separate authorization.
-
-The package declares Read and Write for selected local study, runtime and handoff directories. It executes Python model source and Text-to-CAD commands. Review source received from others before execution; this is not a sandbox for untrusted scripts. Setup downloads pinned public Python dependencies. CAD executes locally and serves its viewer on loopback, with study-specific state and upstream telemetry disabled through `CAD_TELEMETRY=0` and `DO_NOT_TRACK=1`.
-
-Codex uses the model/provider and policies configured by its host. Local CAD does not imply local inference, offline qualification or customer-program isolation. Inspect evidence before sharing: files can contain local paths, and viewer URL query parameters are credentials.
-
-Digital checks do not qualify fabrication, strength, thermal/electrical performance, hardware retention or flight. Mass uses a uniform solid density, excluding infill and purchased hardware. The drone's insertion check assumes removed straps; it does not test retention or fastener engagement. The sibling Autodesk Fusion plugin owns Autodesk-specific desktop/cloud/CAM integration; this plugin does not connect to Fusion.
-
-## Development and release
-
-```sh
-export PE_PYTHON="$PE_RUNTIME/bin/python"
-npm run test:physical-engineering
-```
-
-The single master runs package/cold-copy checks and all Node and Python functional, integration and security tests. Missing CAD dependencies fail with setup guidance. See [tests](../../tests/physical-engineering/README.md) and [compatibility](references/compatibility.md) for coverage and remaining qualification. Marketplace publication requires passing checks and maintainer approval; official Plugins Directory review is separate.
-
-Original material is Apache-2.0 licensed. Dependency notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[Apache 2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

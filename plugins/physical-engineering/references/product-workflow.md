@@ -1,39 +1,53 @@
-# Design a product around a real board
+# Follow a design change across tools
 
-Start in a new project. Keep editable mechanical inputs under `design/` and the native electronics project under `design/boards/control/project/`. Keep candidate runs outside the recipe. Set up the [CAD runtime](assembly-designs.md) and, for native board work, [KiCad](board-design.md). A purchased module can enter the fit check directly with its supplier model and drawing revision.
+A supplier has a replacement display for a handheld. Purchasing can get it this week. Electrical says the pinout matches. Mechanical needs **0.5 mm** between the panel and the protective window. Can the team approve the substitution?
 
-## 1. Start with the physical interfaces
+The [runnable display example](imported-assembly.md) measures **1.0 mm** with the original part and **0.3 mm** with the replacement. Neither model collides. The replacement still fails. That is useful information for the buyer, the enclosure designer and whoever maintains the parts list.
 
-Record units, axes, origins, mounting pattern, allowable envelope and acceptance limits before drawing. Check supplier drawings for actual hole, boss, shaft, connector and cable dimensions. Cite the exact part number and drawing revision. Use measured or explicitly provisional envelopes where drawings are incomplete.
+![Window section. The original display leaves 1.0 mm. Its thicker replacement leaves 0.3 mm, below the 0.5 mm limit.](../assets/display-clearance.svg)
 
-Author the geometry in the project. Export inspectable stages as named solid STEP files under `features/` in the build output. For example, show a single mounting seat, its repeated pattern, the connected support, then the finished shell. Derive stages from the same parameters as the final print. Check enough off-axis features to catch mirrored or rotated parts. Use a full [swept envelope](fit.md) wherever motion matters.
+Use the same process for a new design or enter at the step that answers your question. A single fit check needs two solids. A complete rebuild needs the editable assembly, its dependencies and acceptance criteria.
 
-## 2. Create and route the board
+## 1. Decide which revision you are reviewing
 
-For a complete example, [build a new two-layer board](new-board/README.md) from a short parts list and explicit connections. Inspect the editable project at each step. Use your own constraints and topology for the actual product.
+Write a [short brief](brief-template.md). Identify each part by item number, revision and configuration. Keep native projects editable. Record which dimensions came from a drawing, which you measured and which are provisional. Set a limit and a method for each decision before changing geometry.
 
-Start with the electrical brief, power budget, mechanical outline and connector access. Choose actual packages. Record manufacturer sources for pin functions, supply limits, decoupling, exposed pads, orientation and land patterns. Keep a short explanation of what each part does.
+For the display, the mounting datum matters as much as the thickness. A panel centered on the old midplane grows toward the window on one side and toward the board on the other. A panel seated on a fixed rear surface moves differently. Inspect a section and record the actual constraint.
 
-When the brief starts from an empty folder, author the project there. Save the script or editor steps that created it. Establish the board origin, sketch the closed outline and place mounting and keepout features from the same datums as the housing. Lay out the power path, place constrained parts and group bypass components with the pins they serve. Check the footprint pin numbers and rotations before routing. Use project-local symbols and models for custom parts.
+## 2. Bring in existing work or author the missing pieces
 
-Codex can generate the native files from the design requirements, use the KiCad editor or write project-specific code against compatible KiCad bindings. Reopen every generated file with the native tools. Compare the exported netlist to an independent pin table and the placed footprints to the schematic. If a native operation needs the user, name the exact step and resume from the saved result.
+| Starting point | Next action |
+| --- | --- |
+| Native mechanical design | Keep the part history in its editor. [Exchange solid STEP](tool-exchange.md), including the correct configuration. Record units, axes, missing features and installation transforms. |
+| New mechanical part or product | Author a [single part](custom-part.md) or a [multi-part assembly](assembly-designs.md) from the brief. Keep parameters and intermediate geometry with the source. A [small gauge](new-assembly.md) shows the complete assembly format. |
+| Purchased electronics | Get the exact part number, drawing revision, board and component heights, connector access and cable bend requirements. Label estimated envelopes. |
+| New or revised PCB | Keep schematic, placement and routed revisions. Follow the KiCad steps below or export the equivalent files from the team's board editor. |
+| Analysis or test data | Preserve the input files, conditions, command, result and interpretation. [Record the dependencies](tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs) so a later edit is visible. |
 
-Create an editable KiCad project. Follow the [circuit authoring guide](circuit-authoring.md) to place and wire symbols, inspect actual pin membership and route a signal on a working copy. Save the schematic, the placed board with its real open connections, the first routing candidate and the revision selected for fabrication. Use the native editor or a compatible routing tool for the rest of the board. Save router inputs and results separately. When demonstrating a fresh solve, run it and show the checks on its own output.
+### If the design includes a custom board
 
-Refill zones and run [native ERC and DRC with schematic parity](board-design.md). Investigate clearance, missing connections and substitutions even if the viewer looks correct. Verify that the placement origin, board thickness, package heights, cutouts and mounting holes match the mechanical design. Export the populated STEP, fabrication layers, drill data, BOM and placements from the same revision.
+Start with supply limits, interface signals, outline, mechanical datums and keepouts. Check pin numbers, packages, rotations, decoupling and return paths against the part data. Record the source page and the role of each critical part. Preserve custom libraries and footprint models.
 
-## 3. Find the first failed interface
+With KiCad, [build an indicator from an empty directory](new-board/README.md) or use the [circuit tools](circuit-authoring.md) on a working copy. They apply specified connections and routing paths. Choose placement, topology and remaining routes in the editor or with a compatible design tool. Keep any router inputs, outputs and manual changes. Reopen the saved design. Compare the netlist with an independent pin table.
 
-Place the populated board on the intended datums in the mechanical model. Preserve the transform. Run [assembly-fit](fit.md) on exported geometry, show the actual interference solids and identify the affected components. If the board misses its clearance, revise a feature and remeasure with the original limit. Keep the before and after reports. Add the accepted check to `inspection.fits` so the next build has to pass it too.
+Refill and save copper zones. Run [native electrical and layout checks](board-design.md), including schematic parity. Resolve missing connections and inspect exclusions. Export the populated STEP, BOM, placements, fabrication layers and drill files from the same revision. For other editors keep the equivalent native reports and note which checks ran. Preserve this project under `boards/` in an assembly recipe.
 
-## 4. Deliver and source
+## 3. Measure the interface and make the decision
 
-Build the [assembly](assembly-designs.md). Inspect the assembled, exploded, isolated and underside views. Open the individual print meshes and cross-check orientation and feature dimensions. Include the editable board, native reports, model coverage and any local dependencies. Keep a populated board as one installed item. Use the [procurement guide](procurement.md) to break it down by reference designator, role, manufacturer part number, supplier code and location.
+Use [assembly-fit](fit.md) with the actual installed pose. Inspect the closest points, any intersection solids and missing geometry. For a moving control include its travel and play. Keep a measured failure in its own directory.
 
-Pick a critical component and follow it from a schematic pin through a real trace, footprint, placement row and supplier order line. Verify available stock, minimums, pack sizes and substitutions against current supplier records when requested. Keep dates and URLs. Leave unknown entries open. Check a quoted stack and lot against the exact files, including whether shipping, tax, assembly and parts are covered. Prepare the draft locally. Ask before uploading files or contacting a shop and obtain separate approval before purchase.
+In the display example the nominal shortfall is **0.2 mm**. Options include changing the mounting seat, moving the window or choosing another panel. Moving the window by exactly 0.2 mm would consume all nominal margin. Check tolerances, deflection, cable routing and the adjacent board before accepting a revision.
 
-## 5. Prove the handoff
+Make the edit in the owning design, export a new revision, and rerun the original check. Add critical pairs to `inspection.fits` in a general recipe so the next build measures them again. Preserve both results.
 
-Rebuild the delivery in a fresh directory and inspect its comparison report. The mechanical rebuild regenerates the assembly, checks declared interfaces and rebuilds the workbook. It preserves the native board project and manufacturing files. To repeat board verification, rerun the included electronics tools with KiCad. Document the selected router result and any manual operations.
+## 4. Follow the change beyond CAD
 
-Close with the next test that could invalidate the design. Examples include checking a printed mating coupon, weighing the fitted assembly, testing power rails on a current-limited supply, and reading a sensor identifier before connecting loads. Separate planned work from measured results.
+- **Analysis.** If the seat moved, identify affected loads, contacts or thermal paths. Run the appropriate solver or reviewed script when available. State the input revision, boundary conditions, units, result and margin. Mark an old report as superseded when its assumptions change.
+- **Parts and purchasing.** Keep the installed board on one BOM line. Trace a critical reference from schematic pin to footprint, placement, manufacturer part number and supplier code. The [purchasing workbook](procurement.md) separates installed quantities, build lot, minimums and pack rounding. Record drawing revisions, stock dates, source URLs and approved alternates. Leave unknowns open.
+- **Release.** Compare the proposed change with the PLM item, revision and affected variants. List which drawings, exports, analyses, quotes and tests need renewal. Check quoted files, stack, quantity, assembly coverage, shipping and tax. Keep requests local until the user authorizes disclosure. Obtain separate approval for orders and changes to released records.
+
+## 5. Give another engineer a result they can reproduce
+
+Build the [assembly handoff](assembly-designs.md), inspect its exploded view and workbook, and rebuild in a fresh directory. Include the source, measurements, vendor files permitted for this recipient, and the comparison result. The mechanical rebuild repeats modeled checks and verifies recorded files. Rerun native board checks, external calculations and physical tests separately where needed.
+
+End the review with a decision, its evidence and the next test. For example, “Hold the replacement display. The measured gap is 0.3 mm against a 0.5 mm minimum. Check a revised window seat at worst-case stack height before changing the approved parts list.”

@@ -5,6 +5,27 @@ Keep the populated board or purchased subassembly on one installed line in
 a product might use one board, while the shop quotes five boards and the
 distributor sells resistors in strips of ten. Those are three different counts.
 
+## Map a PLM or supplier export
+
+Keep the original extract and a repeatable mapping. Select the product revision,
+variant and effective date first. An internal item can have several approved
+manufacturer parts. Confirm the selected one before joining to a supplier code.
+
+| Source field | Destination or decision |
+| --- | --- |
+| Internal item and revision | Use a stable `ID` in `catalog/parts.csv`. Keep the revision in `Specification` and link the source extract or drawing. |
+| Quantity and unit | Use the installed quantity per product in `Qty` and `Unit`. Preserve leading zeros in identifiers. Convert units explicitly. |
+| Reference and variant | Join fitted board rows to placements for the same variant. Investigate duplicates, missing references and exclusions. |
+| Manufacturer, orderable part, distributor SKU | Keep `Manufacturer`, `MPN`, `Supplier` and `OrderCode` distinct. Record pack size, minimum and a dated source. |
+
+For example, two fitted references using the same resistor require ten resistors
+for five boards. At a pack size of eight, buy sixteen, assuming no higher minimum
+or spares. The installed list still counts the parent board once per product.
+
+Use a reviewed mapping script when columns differ. [Record its inputs and
+outputs](tool-exchange.md) so changes to the PLM extract or script flag the
+derived catalog for review. Return proposed changes to the PLM owner.
+
 ## Add the breakdown to an assembly recipe
 
 1. Keep the original manufacturing exports in the recipe's `boards/` directory.

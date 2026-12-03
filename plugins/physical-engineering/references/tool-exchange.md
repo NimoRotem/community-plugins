@@ -1,0 +1,93 @@
+# What crosses a tool boundary
+
+Keep the editable design in its native tool. Give Codex the revision, the exported files and the decision they need to support. A solid STEP is enough to ask whether a connector hits a wall. To move the connector, go back to the PCB layout. To order it, match its reference and package to an orderable part number.
+
+## Choose the exchange
+
+| Source | Bring into the workspace | What happens here | Where the next edit belongs |
+| --- | --- | --- | --- |
+| FreeCAD | Keep the FCStd document. [Export](https://www.freecad.org/manual/a-freecad-manual.pdf) the relevant solid bodies as STEP. | Measure fit directly or import the solids into a Python assembly. | Edit constraints and features in FreeCAD. Export the changed bodies again. |
+| Onshape | Record the document version, tab and configuration. [Export](https://cad.onshape.com/help/Content/File/exporting_files.htm) the selected parts or assembly as STEP. | Check the installed pose against a board, fixture or keepout. | Make the change in the document. Save the new version and repeat the export. |
+| Python CAD | Keep the build123d source, parameters and dependencies. | Generate editable designs, STEP, print meshes and an assembly viewer. Remeasure exports on rebuild. | Edit the source or requirements and build in a fresh directory. |
+| KiCad | Keep the project, libraries and saved board together. | [Wire or route specified connections](circuit-authoring.md), run [native checks and exports](board-design.md) and carry the result into fit and purchasing. Requires KiCad. | Use the schematic and PCB editors for the rest of the design. Save refilled zones and rerun checks. |
+| Altium Designer or another board editor | Bring a [populated STEP](https://www.altium.com/documentation/altium-designer/design-tools-interfacing/mechanical-data-import-export), variant, BOM, placements and native reports. | Measure mechanical fit. Map supplied tables to the [purchasing fields](procurement.md). This package uses files for Designer. | Check rules, connectivity, stack and outputs in the original editor. See [separate Designer preview work](https://github.com/openai/community-plugins/pull/64). |
+| Simulation or a custom calculation | Keep the exact geometry or dataset, mesh or input deck, loads, units, tool version, script and result. | Record the files together and detect later edits. Codex can run a reviewed command when its runtime is available. | Rerun the solver or script after relevant changes. Review assumptions, convergence and acceptance limits. |
+| PLM and supplier systems | Export item IDs, revisions, variants, quantities and effectivity. Keep drawings, dated offers and original column names. | Map to the parts catalog, reconcile fitted and ordered quantities and prepare a local request for review. | Review substitutions, lifecycle state and changes in PLM. Release, upload and purchase separately with authorization. |
+
+For a live edit outside KiCad, use the owning application or an authorized connector already available in the workspace. Record exactly what it read or changed. This package supplies file exchange for those tools. Keep a portable export for the next engineer. STEP carries shape. Preserve constraints, mates, tolerances and electrical intent in their original sources.
+
+[Repeat the file checks](step-examples.md) with published FreeCAD and Onshape solids and two Altium project exports.
+
+## Check the mechanical boundary
+
+1. Record units, origin, axes, configuration and which bodies are included. Confirm one known dimension and an asymmetric feature such as a pin-one corner. A mirrored board can have the same bounding box.
+2. Run `engineering.py inspect-step FILE`. Compare the fitted parts list to the named occurrences, solid counts and bounds. Add a clearly labeled envelope from a drawing for any missing tall part, or leave that clearance open. Separate intended contacts such as standoffs from surfaces that must stay clear.
+3. Use [assembly-fit](fit.md) for a pair of STEP solids. Save the transform, closest points and failed geometry. Return the measured gap and offending location to the designer. Export the revision and repeat at the original limit.
+4. To carry that check into every assembly build, add it to `inspection.fits`. The [handheld display walkthrough](imported-assembly.md) shows the paths, a working recipe and a rebuild.
+
+## Keep an export or analysis tied to its inputs
+
+A saved report often survives the edit that made it obsolete. Use `scripts/exchange.py` immediately after generating or reviewing a result. It records your description and SHA-256 hashes of the named files. Run it in a plain project directory with Python, or use an [assembly recipe](assembly-designs.md) to carry the records into a delivery. Set `PE_PLUGIN` to the installed plugin root. Paths after `--input` and `--output` are relative to the project. Use a fresh ID for each reviewed revision. Existing records cannot be overwritten by the command.
+
+Try this small battery budget in an empty directory. The values are illustrative. A plant monitor spends one second per minute sampling. The script estimates mean current from two operating states.
+
+```sh
+mkdir -p monitor/inputs
+cd monitor
+printf 'active_ma,sleep_ma,active_s,period_s\n30,0.1,1,60\n' > inputs/modes.csv
+cat > inputs/budget.py <<'PY'
+import csv
+from pathlib import Path
+folder = Path(__file__).parent
+with (folder / "modes.csv").open() as stream:
+    row = next(csv.DictReader(stream))
+fraction = float(row["active_s"]) / float(row["period_s"])
+mean = float(row["active_ma"]) * fraction + float(row["sleep_ma"]) * (1 - fraction)
+print(f"{mean:.3f} mA")
+PY
+python3 inputs/budget.py > inputs/mean.txt
+cat inputs/mean.txt
+python3 "$PE_PLUGIN/scripts/exchange.py" record . sampling-a \
+  --source "Monitor A, two-state estimate, python3 inputs/budget.py" \
+  --input inputs/modes.csv --input inputs/budget.py --output inputs/mean.txt
+python3 "$PE_PLUGIN/scripts/exchange.py" check .
+```
+
+The result is **0.598 mA**. The check returns `files_match`. Now try a two-second sample in a copy so you keep the baseline.
+
+```sh
+cd ..
+cp -R monitor monitor-b
+cd monitor-b
+printf 'active_ma,sleep_ma,active_s,period_s\n30,0.1,2,60\n' > inputs/modes.csv
+python3 "$PE_PLUGIN/scripts/exchange.py" check .
+```
+
+The last command deliberately exits 1 and names `sampling-a` and `inputs/modes.csv`. Inspect the changed duty cycle, rerun the calculation and review **1.097 mA** before recording the new revision. Retire the old record in the working copy. The baseline directory retains the original inputs, report and record.
+
+```sh
+python3 inputs/budget.py > inputs/mean.txt
+cat inputs/mean.txt
+mv inputs/records/sampling-a.json ../sampling-a-before-change.json
+python3 "$PE_PLUGIN/scripts/exchange.py" record . sampling-b \
+  --source "Monitor B, two-state estimate, python3 inputs/budget.py" \
+  --input inputs/modes.csv --input inputs/budget.py --output inputs/mean.txt
+python3 "$PE_PLUGIN/scripts/exchange.py" check .
+```
+
+The calculation omits startup, radio transients and battery derating. Measure the real current profile before committing to a service interval. The file check executes no supplied code. Matching hashes establish only that the named local files still match your record. They cannot tell if the original export was correct, if you omitted a dependency or if a cloud document has advanced.
+
+## Put the right files in the delivery
+
+| Recipe path | Purpose |
+| --- | --- |
+| `inputs/` | Selected external sources, neutral solids, PLM extracts, scripts and evidence. Only include files you intend to deliver. The recipient finds these under `source/design/inputs/`. |
+| `inputs/records/<id>.json` | One record per relationship. Use repeated input and output flags for all applicable files. Reserve this directory for records. The assembly builder and verifier check every record present. |
+| `geometry/build.py` | Editable assembly generator. Read the supplied models relative to the recipe. Record the transform once and apply it consistently. |
+| `boards/` | Native projects and actual procurement inputs, including manufacturing exports and any evidence referenced by the purchasing schema. |
+| `catalog/parts.csv` and optional `catalog/procurement.json` | Installed items, breakdown, lot and supplier data. Keep a mapping from internal item and revision to catalog ID, board reference and manufacturer part number. |
+| `handoff.md` | Link source revisions, assumptions, exclusions and acceptance results. Include the command, environment and responsible tool for each step that needs repeating elsewhere. |
+
+After reviewing the entire `inputs/` directory, set `"include_inputs": true` in `assembly.json` to deliver it. The standalone check above needs no assembly configuration.
+
+Use only files the recipe carries when recording relationships for a rebuild. The standalone command can record other project files, but a missing file in the packaged copy blocks the build. Leave secrets, private quotes and unrelated source trees out. Review any received code before execution. A source bundle may be appropriate for a teammate and unsuitable for a supplier.

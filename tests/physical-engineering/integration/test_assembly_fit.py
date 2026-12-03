@@ -1,4 +1,5 @@
 """Inspect real STEP interfaces, including retained failing candidates."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,71 @@ class AssemblyFit(unittest.TestCase):
         self.root = Path(tmp.name)
         self.fixed = self.root / 'fixed.step'
         self.moving = self.root / 'moving.step'
+
+    def inventory(self, path, expected):
+        before = path.read_bytes()
+        proc = subprocess.run([sys.executable, '-B', SCRIPTS / 'engineering.py', 'inspect-step', path,
+                               '--runtime', os.environ.get('PE_RUNTIME', sys.prefix)],
+                              capture_output=True, text=True, timeout=120)
+        self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
+        self.assertEqual(path.read_bytes(), before)
+        if expected == 1:
+            self.assertEqual(proc.stdout, '')
+            return json.loads(proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual(result['sha256'], hashlib.sha256(before).hexdigest())
+        self.assertEqual(result['file'], path.name)
+        return result
+
+    def test_inventory_uses_placed_bounds_and_disambiguates_repeated_labels(self):
+        pins = []
+        for x in (1, 6):
+            pin = bd.Box(2, 4, 6)
+            pin.label = 'pin'
+            pin.location = bd.Pos(x, 0, 0)
+            pins.append(pin)
+        socket = bd.Compound(children=pins, label='socket')
+        socket.location = bd.Pos(10, 20, 30) * bd.Rot(Z=90)
+        bd.export_step(bd.Compound(children=[socket], label='panel'), self.fixed)
+        result = self.inventory(self.fixed, 0)
+        self.assertEqual(result['status'], 'pass')
+        self.assertEqual(result['issues'], [])
+        self.assertEqual((result['occurrence_count'], result['solid_count']), (2, 2))
+        self.assertEqual(result['bounds_mm'], [[8, 20, 27], [12, 27, 33]])
+        self.assertEqual(result['occurrences'], [
+            dict(name='panel/socket[1]/pin[1]', solid_count=1, bounds_mm=[[8, 20, 27], [12, 22, 33]]),
+            dict(name='panel/socket[1]/pin[2]', solid_count=1, bounds_mm=[[8, 25, 27], [12, 27, 33]])])
+
+    def test_inventory_reports_every_loose_surface_and_fit_refuses_mixed_leaves(self):
+        # The detached surface in the same leaf extends above the solid.
+        # Testing only solids would silently overstate the available clearance.
+        mixed = bd.Compound([bd.Box(2, 3, 4), bd.Pos(0, 0, 5) * bd.Rectangle(2, 3)], label='body')
+        plane = bd.Pos(0, 0, 7) * bd.Rectangle(1, 2)
+        plane.label = 'overlay'
+        bd.export_step(bd.Compound(children=[mixed, plane], label='module'), self.moving)
+        result = self.inventory(self.moving, 2)
+        self.assertEqual(result['status'], 'fail')
+        self.assertEqual((result['occurrence_count'], result['solid_count']), (2, 1))
+        self.assertEqual([i['name'] for i in result['issues']], ['module/body[1]', 'module/overlay[1]'])
+        self.assertTrue(all('shell=1' in i['reason'] for i in result['issues']))
+        self.assertEqual(result['bounds_mm'][1][2], 7)
+        bd.export_step(bd.Pos(0, 0, 6) * bd.Box(4, 4, 1), self.fixed)
+        output = self.root / 'unusable'
+        proc = subprocess.run([sys.executable, '-B', SCRIPTS / 'engineering.py', 'assembly-fit',
+                               self.fixed, self.moving, output, '--min-mm', '1',
+                               '--runtime', os.environ.get('PE_RUNTIME', sys.prefix)],
+                              capture_output=True, text=True, timeout=120)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        reason = json.loads(proc.stderr)['reason']
+        self.assertRegex(reason, r'moving/body\[1\].*shell=1.*inspect-step')
+        self.assertNotIn('Traceback', reason)
+        self.assertFalse(output.exists())
+
+    def test_unreadable_step_refuses_without_a_partial_inventory(self):
+        self.fixed.write_text('broken STEP data')
+        result = self.inventory(self.fixed, 1)
+        self.assertEqual(result['status'], 'refused')
+        self.assertIn('fixed.step', result['reason'])
 
     def test_contact_containment_and_transformed_clearance(self):
         bd.export_step(bd.Box(8, 10, 12), self.fixed)

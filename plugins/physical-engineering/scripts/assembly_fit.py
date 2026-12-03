@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections import Counter
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -10,6 +9,11 @@ import sys
 
 import build123d as bd
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_SOLID
+from OCP.TopoDS import TopoDS_Iterator
+
+sys.dont_write_bytecode = True
+from engineering import digest
 
 
 def scalar(value):
@@ -28,19 +32,84 @@ def coordinates(point):
     return [round(scalar(v), 7) for v in point]
 
 
-def placed_leaves(shape, parent, name):
+def occurrences(shape, parent, name):
     world = parent * shape.location
     if not shape.children:
-        part = bd.Compound.cast(shape.wrapped.Located(world.wrapped))
-        if not part.is_valid or not part.solids() or any(scalar(s.volume) <= 0 for s in part.solids()):
-            raise ValueError(f"Expected valid positive-volume STEP solids in {name}")
-        yield name, part
+        yield name, bd.Compound.cast(shape.wrapped.Located(world.wrapped))
         return
     counts = Counter()
     for child in shape.children:
         label = child.label or 'part'
         counts[label] += 1
-        yield from placed_leaves(child, world, f'{name}/{label}[{counts[label]}]')
+        yield from occurrences(child, world, f'{name}/{label}[{counts[label]}]')
+
+
+def outside_solids(shape):
+    """Find loose geometry, including surfaces in a compound that also contains solids."""
+    kind = shape.ShapeType()
+    if kind == TopAbs_SOLID:
+        return
+    if kind not in (TopAbs_COMPOUND, TopAbs_COMPSOLID):
+        yield kind.name.removeprefix('TopAbs_').lower()
+        return
+    children = TopoDS_Iterator(shape)
+    if not children.More():
+        yield 'empty compound'
+    while children.More():
+        yield from outside_solids(children.Value())
+        children.Next()
+
+
+def geometry_issue(part, solids):
+    extra = Counter(outside_solids(part.wrapped))
+    if extra:
+        return 'Geometry outside solids (' + ', '.join(f'{kind}={n}' for kind, n in extra.items()) + ')'
+    if not solids or not part.is_valid or any(not 0 < s.volume < math.inf for s in solids):
+        return 'Expected valid solids with positive volume'
+    return None
+
+
+def placed_leaves(shape, parent, name):
+    for path, part in occurrences(shape, parent, name):
+        issue = geometry_issue(part, part.solids())
+        if issue:
+            raise ValueError(f'{path}: {issue}. Run inspect-step and re-export the affected parts as solids.')
+        yield path, part
+
+
+def inventory(path):
+    checksum = digest(path)
+    model = bd.import_step(path)
+    if not model:
+        raise ValueError(f'No readable STEP geometry in {path.name}')
+    rows, issues = [], []
+    for name, part in occurrences(model, bd.Location(), model.label or path.stem):
+        count, bounds = 0, None
+        try:
+            solids = part.solids()
+            count = len(solids)
+            box = part.bounding_box()
+            bounds = [coordinates(box.min), coordinates(box.max)]
+            issue = geometry_issue(part, solids)
+        except Exception as exc:
+            # A failed kernel query must flag this occurrence while preserving the rest.
+            issue = f'Cannot inspect geometry ({type(exc).__name__}) {exc}'
+        if issue:
+            issues.append(dict(name=name, reason=issue))
+        rows.append(dict(name=name, solid_count=count, bounds_mm=bounds))
+    if not rows:
+        raise ValueError('No STEP occurrences')
+    if digest(path) != checksum:
+        raise ValueError('STEP input changed during inspection')
+    bounds = None
+    if all(row['bounds_mm'] is not None for row in rows):
+        bounds = [[op(row['bounds_mm'][side][axis] for row in rows) for axis in range(3)]
+                  for side, op in enumerate((min, max))]
+    advice = ('Review each flagged occurrence in the source model and re-export solid geometry.'
+              if issues else 'Check model coverage against the fitted parts list before measuring fit.')
+    return dict(status='fail' if issues else 'pass', file=path.name, sha256=checksum, review=advice,
+                occurrence_count=len(rows), solid_count=sum(row['solid_count'] for row in rows),
+                bounds_mm=bounds, issues=issues, occurrences=rows)
 
 
 def boolean_solids(operation, a, b):
@@ -144,12 +213,19 @@ def inspect(fixed_path, moving_path, settings, output=None):
 
 
 def main():
+    if len(sys.argv) == 4 and sys.argv[2] == '--inspect-step':
+        report = inventory(Path(sys.argv[3]))
+        (Path(sys.argv[1]) / 'inventory.json').write_text(json.dumps(report, allow_nan=False))
+        return
     output, fixed, moving, settings = map(Path, sys.argv[1:])
     report = inspect(fixed, moving, json.loads(settings.read_text()), output)
-    report['inputs'] = {key: dict(file=p.name, sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+    report['inputs'] = {key: dict(file=p.name, sha256=digest(p))
                         for key, p in [('fixed', fixed), ('moving', moving)]}
     (output / 'fit.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, AssertionError) as exc:
+        raise SystemExit(str(exc) or f'CAD operation failed ({type(exc).__name__})') from exc

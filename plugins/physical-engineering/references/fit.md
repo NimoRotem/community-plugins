@@ -1,6 +1,20 @@
 # Measure two STEP files in their installed positions
 
-Use this before committing to a housing, carrier or moving part. Keep each candidate in a separate directory. The inputs are STEP solids in millimeters. The first file stays fixed. The second rotates about its own file origin around fixed X, then Y, then Z, and finally translates in the fixed file's coordinates. All transforms default to identity.
+Start here if you already have two solid models. Export STEP from the tools that own the parts, such as a housing from FreeCAD or Onshape and a populated board from your PCB editor. You can measure these files directly with the [CAD runtime](assembly-designs.md#prepare-the-runtime-once). No assembly recipe is required.
+
+## Inspect each export
+
+```sh
+python3 "$PE_PLUGIN/scripts/engineering.py" inspect-step populated.step
+```
+
+The JSON inventory names occurrences, counts solids and reports bounds in millimeters after applying their placements in the file. Exit 0 means the imported bodies passed the solid checks. Exit 2 lists unsuitable geometry under `issues`. Exit 1 indicates an incomplete inspection. Review any flagged bodies before measuring fit. If an export mixes solid parts with loose faces, edges or points, inspect those entities in the native editor. Restore missing physical geometry and record any intentional omissions before exporting again. A valid set of solids can still omit a connector or represent the wrong variant.
+
+[Repeat the checks](step-examples.md) with public exports from FreeCAD, Onshape and two Altium project revisions.
+
+## Align the parts
+
+Confirm units in millimeters, match each export to a known drawing dimension and record the origins. Keep each candidate in a separate directory. The first file stays fixed. The second rotates about its file origin around fixed X, then Y, then Z, and finally translates in the fixed file's coordinates. All transforms default to identity.
 
 For example, a board sits on a 6 mm spacer. Its exported underside is at Z = 0. The housing and the populated board must remain at least 0.5 mm apart. Use the actual datums from your design. Omit the translation if the component export is already placed.
 
@@ -21,9 +35,9 @@ This conservative envelope can fill real openings. It models specified travel on
 
 ## Keep the requirement in the handoff
 
-Only the general `declared` inspector supports `inspection.fits`. The specialized `whoop-65` inspector rejects a nonempty list. Run `assembly-fit` separately for additional Whoop measurements and keep the report outside the verified handoff.
+Use the general `declared` inspector for custom fit requirements. The specialized `whoop-65` example rejects a nonempty `inspection.fits` list. Run additional checks for that example separately and keep their reports outside the verified handoff.
 
-In a general assembly recipe add the following optional list inside `inspection`. Both file paths are relative to the delivery. Use generated installed component exports or native models shipped under `boards/`. Each entry takes the same settings as the command, with underscores in the field names. Give each check a unique ID.
+In a general assembly recipe add the following optional list inside `inspection`. Both file paths are relative to the delivery. You can mix generated components, board exports under `boards/` and supplied STEP files under `source/design/inputs/`. See the [display and window example](imported-assembly.md). Each entry takes the same settings as the command, with underscores in the field names. Give each check a unique ID.
 
 ```json
 "fits": [
