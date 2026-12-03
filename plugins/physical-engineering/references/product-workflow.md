@@ -1,53 +1,56 @@
-# Follow a design change across tools
+# Take a hardware design through review
 
-A supplier has a replacement display for a handheld. Purchasing can get it this week. Electrical says the pinout matches. Mechanical needs **0.5 mm** between the panel and the protective window. Can the team approve the substitution?
+Use as much of this workflow as the decision needs. A supplier substitution might need a drawing comparison and one measurement. A new instrument might need mechanical design, a board, firmware timing, thermal analysis, a build plan and bench data. Keep the decision traceable to the same revision across those tools.
 
-The [runnable display example](imported-assembly.md) measures **1.0 mm** with the original part and **0.3 mm** with the replacement. Neither model collides. The replacement still fails. That is useful information for the buyer, the enclosure designer and whoever maintains the parts list.
+## 1. Establish the requirements
 
-![Window section. The original display leaves 1.0 mm. Its thicker replacement leaves 0.3 mm, below the 0.5 mm limit.](../assets/display-clearance.svg)
+Start with the intended use. Who installs the device, what connects to it, what loads or environments will it see, and how will someone service it? Write down the constraints that would change the design. Use the [brief](brief-template.md) if you need a starting point.
 
-Use the same process for a new design or enter at the step that answers your question. A single fit check needs two solids. A complete rebuild needs the editable assembly, its dependencies and acceptance criteria.
+For a new design, estimate the quantities most likely to rule out an approach before detailing it. For example, compare a plant monitor's energy budget with its required sampling interval. Check how the enclosure affects the sensor reading. Pick the sealing and service strategy before placing a battery door or a vent.
 
-## 1. Decide which revision you are reviewing
+For an existing design, identify the baseline, variant, proposed change and items that must stay interchangeable. Save a measurement or test on the baseline. Apply the same method and limit to the proposed revision.
 
-Write a [short brief](brief-template.md). Identify each part by item number, revision and configuration. Keep native projects editable. Record which dimensions came from a drawing, which you measured and which are provisional. Set a limit and a method for each decision before changing geometry.
+## 2. Agree on the interfaces
 
-For the display, the mounting datum matters as much as the thickness. A panel centered on the old midplane grows toward the window on one side and toward the board on the other. A panel seated on a fixed rear surface moves differently. Inspect a section and record the actual constraint.
+Keep the native files editable. Decide where each dimension or value is controlled. Record enough to reconstruct the installed condition. The [tool guide](tool-exchange.md) lists the files to bring from each system.
 
-## 2. Bring in existing work or author the missing pieces
-
-| Starting point | Next action |
+| Interface | Decisions worth recording |
 | --- | --- |
-| Native mechanical design | Keep the part history in its editor. [Exchange solid STEP](tool-exchange.md), including the correct configuration. Record units, axes, missing features and installation transforms. |
-| New mechanical part or product | Author a [single part](custom-part.md) or a [multi-part assembly](assembly-designs.md) from the brief. Keep parameters and intermediate geometry with the source. A [small gauge](new-assembly.md) shows the complete assembly format. |
-| Purchased electronics | Get the exact part number, drawing revision, board and component heights, connector access and cable bend requirements. Label estimated envelopes. |
-| New or revised PCB | Keep schematic, placement and routed revisions. Follow the KiCad steps below or export the equivalent files from the team's board editor. |
-| Analysis or test data | Preserve the input files, conditions, command, result and interpretation. [Record the dependencies](tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs) so a later edit is visible. |
+| Mechanical | Mounting datums, axes, units, tolerances, material, process, fasteners and assembly order. Allow space for tools, moving parts and service access. |
+| Electrical | Rail limits, peak and idle loads, signal levels, pin numbers, return paths, connector orientation and the firmware configuration used in tests. |
+| Purchased parts | Manufacturer part number, drawing revision, fitted variant, substitutions and which dimensions come from a model or estimate. |
+| Analysis and test | Load cases, constraints, operating conditions, units, acceptance limit, measurement method and uncertainty. |
 
-### If the design includes a custom board
+For example, the [indicator board](new-board/README.md) uses a vertical power header. Its footprint origin is pin 1. A mechanical designer centering the cover opening on that coordinate would miss the pin pair's midpoint by **1.27 mm**. The placement CSV, layout and populated STEP together resolve the ambiguity.
 
-Start with supply limits, interface signals, outline, mechanical datums and keepouts. Check pin numbers, packages, rotations, decoupling and return paths against the part data. Record the source page and the role of each critical part. Preserve custom libraries and footprint models.
+## 3. Author or revise the design
 
-With KiCad, [build an indicator from an empty directory](new-board/README.md) or use the [circuit tools](circuit-authoring.md) on a working copy. They apply specified connections and routing paths. Choose placement, topology and remaining routes in the editor or with a compatible design tool. Keep any router inputs, outputs and manual changes. Reopen the saved design. Compare the netlist with an independent pin table.
+- **Mechanical.** Start with a [parametric part](custom-part.md), a [new assembly](new-assembly.md) or [supplied solids](imported-assembly.md). Separate purchased geometry from features you control. Preserve material, process and tolerance notes alongside neutral exports.
+- **Electronics.** Place constrained connectors and mounting features first. Check pin assignments against part data. In KiCad, use the [circuit commands](circuit-authoring.md) for supported edits and the editor for remaining work. Save filled copper, run [electrical and layout checks](board-design.md), inspect excluded rules and export one matching set of board, placement and fabrication files. In other editors keep the equivalent native reports.
+- **Integration.** Confirm the installed pose against at least one known dimension and an asymmetric feature. Compare the populated model with the fitted parts list. Account for cables, overhangs and missing bodies. Make the edit in the source tool and export a new revision.
 
-Refill and save copper zones. Run [native electrical and layout checks](board-design.md), including schematic parity. Resolve missing connections and inspect exclusions. Export the populated STEP, BOM, placements, fabrication layers and drill files from the same revision. For other editors keep the equivalent native reports and note which checks ran. Preserve this project under `boards/` in an assembly recipe.
+## 4. Test the decision
 
-## 3. Measure the interface and make the decision
+**Measure the right quantity.** The [fit command](fit.md) measures the shortest distance between solids. For travel, check the space occupied through the motion. Separate intended contacts from required gaps. For a directional dimension, measure along the specified axis. Report nominal dimensions, variation and remaining margin separately.
 
-Use [assembly-fit](fit.md) with the actual installed pose. Inspect the closest points, any intersection solids and missing geometry. For a moving control include its travel and play. Keep a measured failure in its own directory.
+**Keep the failure.** In the [power connector exercise](indicator-enclosure.md), raising the cover clears the bare board but still blocks plug insertion. Cutting a port solves a different problem. Save the failed comparison so the next reviewer can see why the design changed.
 
-In the display example the nominal shortfall is **0.2 mm**. Options include changing the mounting seat, moving the window or choosing another panel. Moving the window by exactly 0.2 mm would consume all nominal margin. Check tolerances, deflection, cable routing and the adjacent board before accepting a revision.
+**Check the analysis.** Record model and solver versions, units, materials, load and boundary conditions. Check sensitivity to assumptions and discretization where relevant. Compare with a simple estimate or measured behavior. [Tie the report to its inputs](tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs) and rerun the owning tool after relevant changes.
 
-Make the edit in the owning design, export a new revision, and rerun the original check. Add critical pairs to `inspection.fits` in a general recipe so the next build measures them again. Preserve both results.
+**Test the built unit.** Record the as-built revision, serial or lot, setup, instrument, conditions, readings and uncertainty. A CAD or solver result can inform a prototype decision. To establish performance, test the requirement under its stated conditions. If the bench disagrees with the model, keep both results and investigate the assumptions before changing the limit.
 
-## 4. Follow the change beyond CAD
+## 5. Prepare the build and close the change
 
-- **Analysis.** If the seat moved, identify affected loads, contacts or thermal paths. Run the appropriate solver or reviewed script when available. State the input revision, boundary conditions, units, result and margin. Mark an old report as superseded when its assumptions change.
-- **Parts and purchasing.** Keep the installed board on one BOM line. Trace a critical reference from schematic pin to footprint, placement, manufacturer part number and supplier code. The [purchasing workbook](procurement.md) separates installed quantities, build lot, minimums and pack rounding. Record drawing revisions, stock dates, source URLs and approved alternates. Leave unknowns open.
-- **Release.** Compare the proposed change with the PLM item, revision and affected variants. List which drawings, exports, analyses, quotes and tests need renewal. Check quoted files, stack, quantity, assembly coverage, shipping and tax. Keep requests local until the user authorizes disclosure. Obtain separate approval for orders and changes to released records.
+[Reconcile the BOM](procurement.md) with the selected PLM revision, fitted references and exclusions. Compare make quantities, buy quantities, supplier minimums and pack sizes. Review materials, tolerances, inspection features, drawings and fabrication outputs with the intended process in mind. Confirm quote scope, date and availability.
 
-## 5. Give another engineer a result they can reproduce
+For an assembly, [rebuild the handoff](assembly-designs.md) in a fresh directory. Report which checks repeated, which evidence came from other tools and which decisions remain open. Keep private design files separate from what a supplier needs.
 
-Build the [assembly handoff](assembly-designs.md), inspect its exploded view and workbook, and rebuild in a fresh directory. Include the source, measurements, vendor files permitted for this recipient, and the comparison result. The mechanical rebuild repeats modeled checks and verifies recorded files. Rerun native board checks, external calculations and physical tests separately where needed.
+A short review can be enough. Here is the decision for the indicator cover.
 
-End the review with a decision, its evidence and the next test. For example, “Hold the replacement display. The measured gap is 0.3 mm against a 0.5 mm minimum. Check a revised window seat at worst-case stack height before changing the approved parts list.”
+| Requirement | Evidence | Disposition |
+| --- | --- | --- |
+| Bare board clears cover by at least 0.50 mm | Revised cover, 2.437 mm minimum in `access/board-clear/fit.json` | Pass for the exported board |
+| Straight insertion clears by at least 0.50 mm | 0.55 mm in `access/plug-clear/fit.json`, including assumed lateral variation | Proceed to prototype if the selected plug meets the envelope |
+| Technician can connect and remove power | No mating part selected or bench result | Open. Check latch, tilt, cable clearance and repeated insertion on the first unit |
+
+Return the decision, affected items, evidence and open tests to the team's change process. Keep quote requests local until authorized. Obtain separate approval for purchases and release changes. Safety-critical or regulated work also needs the applicable risk controls, verification records and independent approvals.

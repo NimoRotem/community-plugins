@@ -105,6 +105,34 @@ class AssemblyFit(unittest.TestCase):
         self.assertEqual(inspect(8)['status'], 'pass')
         self.assertAlmostEqual(inspect(8.75)['measured_mm'], .75)
 
+    def test_declared_gap_distinguishes_a_cavity_from_buried_material(self):
+        # The chip sits 1 mm from the nearest face in both cases. Each
+        # assembly extends past the other, hiding containment if only the
+        # bounding boxes of the two groups are compared.
+        (self.root / 'bom.csv').write_text('ID,Scope,Qty\nH,Fitted,1\nP,Fitted,1\n')
+        for hollow in (True, False):
+            with self.subTest(hollow=hollow):
+                config = dict(schema=1, bom=dict(scopes=['Fitted', 'Bench']), inspection=dict(
+                    parts={'H': [dict(node='housing', center_mm=[-2.5 if hollow else -3.5, 0, 0])],
+                           'P': [dict(node='payload', center_mm=[4, 0, 0])]},
+                    unmodeled={}, gaps=[dict(id='package', nodes=['housing', 'payload'], min_mm=.9, max_mm=1.1)]))
+                (self.root / 'assembly.json').write_text(json.dumps(config))
+                body = bd.Box(8, 8, 8) - bd.Box(4, 4, 4) if hollow else bd.Box(4, 4, 4)
+                tab = bd.Pos(-8, 0, 0) * bd.Box(2, 2, 2)
+                body.label, tab.label = 'body', 'tab'
+                housing = bd.Compound(children=[body, tab], label='housing')
+                chip, other = bd.Box(2, 2, 2), bd.Pos(8, 0, 0) * bd.Box(2, 2, 2)
+                chip.label, other.label = 'chip', 'other'
+                payload = bd.Compound(children=[chip, other], label='payload')
+                model = bd.Compound(children=[housing, payload], label='assembly')
+                bd.export_step(model, self.root / 'assembly.step')
+                bd.export_gltf(model, self.root / 'assembly.glb', binary=True)
+                report = verify_assembly.verify(self.root, self.root)
+                self.assertEqual(report['status'], 'pass' if hollow else 'fail', report)
+                gap = next(c for c in report['checks'] if c['id'] == 'gap-package')
+                self.assertEqual(gap['status'], report['status'])
+                self.assertAlmostEqual(gap['actual']['measured_mm'], 1 if hollow else 0)
+
     def test_full_turn_and_play_must_fit_even_if_static_part_clears(self):
         # A rotary dial inside a ring. The full dial, including its displacement,
         # must clear the fixed rim at every angle.

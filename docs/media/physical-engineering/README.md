@@ -10,6 +10,7 @@ lists what can move between editors, analysis tools, purchasing and PLM.
 
 | Question | What to open |
 | --- | --- |
+| Can a technician plug in the board with the cover on? | [Power connector walkthrough](../../../plugins/physical-engineering/references/indicator-enclosure.md). Follow J1 from KiCad, inspect the blocked insertion path and cut a port. |
 | Can we accept the thicker display? | [Handheld walkthrough](../../../plugins/physical-engineering/references/imported-assembly.md). Compare a part record and STEP, measure the stack and repeat the check on rebuild. |
 | What happens if the board moves up 0.50 mm? | [Plant monitor live prompts](../../physical-engineering-demo-runbook.md). Open the exploded enclosure, inspect the two gaps and follow the board into the workbook. |
 | Does the battery estimate still apply? | [Analysis example](../../../plugins/physical-engineering/references/tool-exchange.md). Change the sampling input and see which saved result needs attention. |

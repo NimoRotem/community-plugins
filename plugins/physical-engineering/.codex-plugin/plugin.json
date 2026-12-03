@@ -1,6 +1,6 @@
 {
   "name": "physical-engineering",
-  "version": "0.4.1-preview.1",
+  "version": "0.4.1-preview.2",
   "description": "Connect mechanical CAD, PCB design, analysis and sourcing in Codex. Measure fit across tools, track revisions and rebuild assemblies with a traceable bill of materials.",
   "author": {
     "name": "Tony Loehr",

@@ -168,8 +168,8 @@ together and detect changed files before relying on an earlier result.
 
 The plugin reads and writes local project files. CAD setup downloads pinned
 dependencies and targets macOS arm64 with Python 3.14. Native KiCad work
-needs a separate installation. See the [setup and tool limits](plugins/physical-engineering/README.md)
-before choosing a workflow.
+needs a separate installation. [Try the bundled enclosure](plugins/physical-engineering/README.md#first-measurement)
+with no project files, or [follow a connector from KiCad into a cover design](plugins/physical-engineering/references/indicator-enclosure.md).
 
 ```text
 Use $verify-engineering-design. The electronics team moved the connector.

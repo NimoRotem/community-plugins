@@ -36,4 +36,6 @@ Use the installed checker independently of the model. For a [single solid](../..
 
 ## Return the decision
 
+Match the measurement to the requirement. The closest three-dimensional pair can differ from a specified axial gap. Check installed pose, tolerance extremes and access through the motion. For [external analysis](../../references/tool-exchange.md#bring-a-simulation-back-into-the-design), follow downstream dependencies even if an intermediate file has yet to be regenerated.
+
 For each requirement show the limit, measured result and units, pass/fail/unknown, and a path to the evidence. Name the affected revision and smallest next test. Preserve genuine failures and flag missing models, stale inputs, unsupported features or incomplete checks. Inspect any presented CAD view and drawing for legibility. State what still needs physical or regulatory verification.

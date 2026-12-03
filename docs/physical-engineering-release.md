@@ -23,6 +23,11 @@ exporting tool and revision. Cite a native run separately if claiming one.
 
 ## Upgrade checks
 
+- For a board and cover, run the [connector exercise](../plugins/physical-engineering/references/indicator-enclosure.md)
+  with the current KiCad export. Confirm the raised cover clears the pins but
+  still blocks insertion. The revised port leaves 0.55 mm around the assumed path.
+- For assemblies with nested solids, recheck earlier gap decisions using the
+  current verifier. A buried component must fail a positive clearance limit.
 - New `init` studies default to `mechanical-part`. Select
   `--profile drone-module` explicitly for the historical two-part exercise.
   Rebuild archived work with the tools shipped in its handoff.

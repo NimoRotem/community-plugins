@@ -12,6 +12,10 @@ Start with the decision the next engineer needs to make. Fill in the fields that
 | What else depends on this? | Circuits, analyses, scripts, suppliers, approved alternates, build quantity and tests affected by a revision. |
 | What should travel? | Editable source, exchange formats, reports, BOM and rebuild instructions. Identify private files, allowed recipients and decisions that need approval. |
 
-For a plant monitor, require at least 0.5 mm between the installed sensor and lid at the specified stack height. Measure the populated board and lid exports in their installed pose. Report the closest pair. Ventilation, condensation and reading accuracy need separate tests.
+## Example brief
+
+> A technician must replace a plant monitor battery without disturbing the probe. Keep the existing mounting holes. Compare a removable cover with a sliding tray. Show the removal path with the cables installed. The battery must last 30 days between changes. Use the measured current profile if available and label any estimate. Recommend a prototype, list the parts that change and give me a bench test for each unresolved requirement.
+
+The [battery exercise](tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs) shows how firmware timing can change that mechanical decision. Ventilation, condensation and reading accuracy need separate tests.
 
 Use the [exchange guide](tool-exchange.md) to record inputs and outputs. For [assemblies](assembly-designs.md), put measured limits in `assembly.json` and decisions in `handoff.md`. For a [single-part study](custom-part.md), put supported checks in the requirements JSON and save the human brief in `src/brief.md`. When requirements change, preserve the original result and measure the old geometry against the new limits before revising it.

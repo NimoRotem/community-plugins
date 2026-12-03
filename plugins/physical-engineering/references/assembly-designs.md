@@ -30,12 +30,10 @@ sh "$PWD/first-take/rebuild.sh" "$PWD/rehearsal"
 
 Use a new or empty output directory for each build. Open **viewer.html** for the assembly, exploded view, isolated component and underside. Open **bom.xlsx** for the formatted parts and support sheets. The generated files work locally after setup.
 
-If the user wants to adapt an existing example, pick one of these commands instead of creating the empty directory. `assembly-init` copies the entire recipe. Omitting `--from` selects the sensor enclosure.
+To adapt an existing example, run this in a fresh workspace. `assembly-init` copies the entire recipe. Omitting `--from` selects the sensor enclosure. Use `--from whoop-65` for the reference aircraft.
 
 ```sh
 python3 "$PE_PLUGIN/scripts/engineering.py" assembly-init "$PWD/my-design" --from sensor-enclosure
-# Or, for a revision of the reference aircraft
-python3 "$PE_PLUGIN/scripts/engineering.py" assembly-init "$PWD/my-design" --from whoop-65
 ```
 
 ## Author a design
@@ -71,13 +69,22 @@ For a thermal report, record the exact CAD export, solver deck, script and outpu
 
 For the general inspector, declare the actual STEP occurrence paths for each installed BOM ID under `inspection.parts`. Declare the world-coordinate bounding-box center in millimeters, the associated component STEP or print path where applicable, and measured gaps between named parts. A component pair can have the correct size while being in the wrong location. Define placement datums and limits from the brief before checking the exports. Use `inspection.unmodeled` to give reasons for installed items represented only in the BOM. The sensor enclosure recipe gives a complete example.
 
-For separate STEP models, add [fit checks](fit.md) under `inspection.fits`. These can test a populated board against a housing, apply an installation transform or measure clearance around a full turn. Keep the original limit when you revise a failed interface.
+Choose the measurement that matches the requirement. Both checks measure the shortest three-dimensional separation between solids. Overlap counts as zero clearance, including material buried inside another solid.
+
+| Check | Geometry and limits |
+| --- | --- |
+| `inspection.gaps` | Use two named nodes in their installed positions in `assembly.step`. Supply a positive minimum and an upper limit. See the [slot gauge](new-assembly.md). |
+| [`inspection.fits`](fit.md#keep-the-requirement-in-the-handoff) | Use two STEP files with a minimum clearance. Positive overlap always fails. Apply the installation transform explicitly if needed. The viewer does not supply it. A conservative full-turn envelope is optional. |
+
+Run standalone `assembly-fit` when you need the individual pairs, closest points and intersection solids for diagnosis. Keep the original limit when revising a failed interface.
 
 The Whoop 65 recipe selects an aircraft-specific inspector for rotor sweep, motor mounts, controller mounting, latch engagement and battery support. A design with different geometry can use the general inspector and declare its own parts and limits. Additional required properties beyond those checks should remain explicitly unresolved until a suitable measurement exists.
 
 For each printed occurrence, the default print pose preserves the installed orientation, centers its bounds in X and Y and places the bottom at Z = 0. If a different face should sit on the bed, declare `"print_rotation_deg": [90, 0, 0]` (or the required angles) alongside its `print` path and export the STL in that pose. The inspector applies right-handed rotations about fixed world X, then Y, then Z before centering and lowering the part onto the bed.
 
 ## Reproduce the result
+
+On a new machine, inspect the delivered source and scripts first. From the delivery directory set `PE_RUNTIME` to an absolute path outside the delivery. If needed, run `python3 source/scripts/engineering.py setup --runtime "$PE_RUNTIME"` with uv available. Export `PE_RUNTIME` in the shell that runs verification and rebuild.
 
 The build snapshots the design and tools into **source/**, checks the actual exports, reopens the workbook, and inventories the delivered files by SHA-256. A failed step leaves the last completed delivery intact. To remeasure an archived delivery using its own checker, run `python3 source/scripts/engineering.py assembly-verify .` from the delivery directory.
 

@@ -438,7 +438,7 @@ def verify(folder, recipe):
             lo, hi = gap["min_mm"], gap["max_mm"]
             if a == b or not all(math.isfinite(v) for v in (lo, hi)) or not 0 < lo <= hi:
                 raise ValueError("Gap checks require distinct parts and positive ordered limits")
-            clearance = parts[a].distance_to(parts[b])
+            clearance = assembly_fit.installed_gap(parts, a, b)
             check("gap-" + gap["id"], lo <= clearance <= hi,
                   {"nodes": [a, b], "measured_mm": round(clearance, 4)}, {"min_mm": lo, "max_mm": hi})
         fit_ids = set()

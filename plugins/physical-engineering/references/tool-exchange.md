@@ -29,7 +29,9 @@ For a live edit outside KiCad, use the owning application or an authorized conne
 
 A saved report often survives the edit that made it obsolete. Use `scripts/exchange.py` immediately after generating or reviewing a result. It records your description and SHA-256 hashes of the named files. Run it in a plain project directory with Python, or use an [assembly recipe](assembly-designs.md) to carry the records into a delivery. Set `PE_PLUGIN` to the installed plugin root. Paths after `--input` and `--output` are relative to the project. Use a fresh ID for each reviewed revision. Existing records cannot be overwritten by the command.
 
-Try this small battery budget in an empty directory. The values are illustrative. A plant monitor spends one second per minute sampling. The script estimates mean current from two operating states.
+Try this battery budget in an empty directory. Suppose a plant monitor must last **30 days** on **600 mAh of usable capacity**. That allows 600 / 720 = **0.833 mA** on average at the battery. A firmware change doubles the sampling time. Does the old estimate still justify the battery choice?
+
+The example uses illustrative battery currents for two operating states. It needs only Python and the installed plugin.
 
 ```sh
 mkdir -p monitor/inputs
@@ -75,7 +77,27 @@ python3 "$PE_PLUGIN/scripts/exchange.py" record . sampling-b \
 python3 "$PE_PLUGIN/scripts/exchange.py" check .
 ```
 
-The calculation omits startup, radio transients and battery derating. Measure the real current profile before committing to a service interval. The file check executes no supplied code. Matching hashes establish only that the named local files still match your record. They cannot tell if the original export was correct, if you omitted a dependency or if a cloud document has advanced.
+The original estimate fits the budget. The new one exceeds it by **0.264 mA**. Revisit the sampling schedule or battery before freezing the enclosure dimensions. On the bench, integrate current at the battery over representative sampling, radio and sleep cycles. Confirm usable capacity at the operating temperature and cutoff voltage.
+
+The file check executes no supplied code. Matching hashes establish only that the named local files still match your record. They cannot tell if the original export was correct, if you omitted a dependency or if a cloud document has advanced.
+
+## Bring a simulation back into the design
+
+Suppose a bracket changes thickness and the last deflection report still looks plausible. Keep the released geometry, mesh settings, material properties, contacts, supports, load case and solver version with the report. Identify the point, axis and load at which deflection matters.
+
+For example, after running your solver and reviewing its output, adapt these paths to your working directory.
+
+```text
+python3 "$PE_PLUGIN/scripts/exchange.py" record . bracket-b \
+  --source "Bracket B, static load case 2. Solver version and command in run.txt" \
+  --input bracket.step --input mesh-settings.json --input material.csv \
+  --input case-2.inp --input run.txt --input extract.py \
+  --output displacement.csv --output report.pdf
+```
+
+Run `exchange.py check .` after an edit. The check follows the files listed in each record. If you record geometry → mesh and mesh → displacement separately, changing the geometry flags the first record. The second can still match until the mesh changes. Include the upstream geometry in the final record or review downstream results explicitly.
+
+Rebuild the affected mesh, rerun the load case and compare displacement under mesh refinement. Check the result against a hand estimate or measured displacement at the same point and load. Record discrepancies, assumptions and the version of the extraction script. A stress plot by itself cannot answer a deflection requirement.
 
 ## Put the right files in the delivery
 

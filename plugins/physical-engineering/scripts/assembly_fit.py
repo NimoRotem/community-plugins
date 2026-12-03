@@ -69,11 +69,17 @@ def geometry_issue(part, solids):
     return None
 
 
+def checked_solids(path, part):
+    solids = part.solids()
+    issue = geometry_issue(part, solids)
+    if issue:
+        raise ValueError(f'{path}: {issue}. Run inspect-step and re-export the affected parts as solids.')
+    return solids
+
+
 def placed_leaves(shape, parent, name):
     for path, part in occurrences(shape, parent, name):
-        issue = geometry_issue(part, part.solids())
-        if issue:
-            raise ValueError(f'{path}: {issue}. Run inspect-step and re-export the affected parts as solids.')
+        checked_solids(path, part)
         yield path, part
 
 
@@ -127,6 +133,25 @@ def contains_box(outer, inner):
         a >= b - 1e-6 for a, b in zip(outer.max, inner.max))
 
 
+def measure_pair(a, b):
+    distance, p, q = a.distance_to_with_closest_points(b)
+    if scalar(distance) < 0:
+        raise ValueError("Invalid negative distance from CAD kernel")
+    # Separated surfaces can still enclose material. Test containment for
+    # each solid pair, since neither entire assembly need contain the other.
+    aa, bb = a.bounding_box(), b.bounding_box()
+    intersections = []
+    if distance <= 1e-6 or contains_box(aa, bb) or contains_box(bb, aa):
+        intersections = boolean_solids(BRepAlgoAPI_Common, a, b)
+    return (0. if intersections else distance), p, q, intersections
+
+
+def installed_gap(parts, a, b):
+    left = checked_solids(a, parts[a])
+    right = checked_solids(b, parts[b])
+    return min(measure_pair(x, y)[0] for x in left for y in right)
+
+
 def swept_envelope(leaves, radius, radial, axial):
     # The local Z axis is the shaft axis. The actual exported part must fit
     # inside the nominal cylinder before any allowance for motion is added.
@@ -168,27 +193,18 @@ def inspect(fixed_path, moving_path, settings, output=None):
         for right, b in moving:
             for i, solid_a in enumerate(a.solids(), 1):
                 for j, solid_b in enumerate(b.solids(), 1):
-                    distance, p, q = solid_a.distance_to_with_closest_points(solid_b)
-                    distance = scalar(distance)
-                    if distance < 0:
-                        raise ValueError("Invalid negative distance from CAD kernel")
+                    distance, p, q, intersections = measure_pair(solid_a, solid_b)
                     patches = []
-                    # Separate surfaces can still enclose a whole solid. In
-                    # that case one bounding box must also enclose the other.
-                    aa, bb = solid_a.bounding_box(), solid_b.bounding_box()
-                    if distance <= 1e-6 or contains_box(aa, bb) or contains_box(bb, aa):
-                        for common in boolean_solids(BRepAlgoAPI_Common, solid_a, solid_b):
-                            volume = scalar(common.volume)
-                            if volume <= 0:
-                                raise ValueError("Invalid intersection volume")
-                            box = common.bounding_box()
-                            common.label = f'interference-{len(collisions) + 1}'
-                            common.color = bd.Color('red')
-                            collisions.append(common)
-                            patches.append(dict(name=common.label, volume_mm3=volume,
-                                                bounds_mm=[coordinates(box.min), coordinates(box.max)]))
-                    if patches:
-                        distance = 0.
+                    for common in intersections:
+                        volume = scalar(common.volume)
+                        if volume <= 0:
+                            raise ValueError("Invalid intersection volume")
+                        box = common.bounding_box()
+                        common.label = f'interference-{len(collisions) + 1}'
+                        common.color = bd.Color('red')
+                        collisions.append(common)
+                        patches.append(dict(name=common.label, volume_mm3=volume,
+                                            bounds_mm=[coordinates(box.min), coordinates(box.max)]))
                     nearest = min(nearest, distance)
                     rows.append(dict(fixed=left, moving=right, solid_indices=[i, j], distance_mm=distance,
                                      closest_mm=[coordinates(p), coordinates(q)], intersections=patches))

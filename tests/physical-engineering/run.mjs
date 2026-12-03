@@ -68,6 +68,7 @@ try {
     "scripts/engineering.py", "scripts/requirements.txt",
     "scripts/board.py", "scripts/circuit.py", "scripts/assembly_fit.py", "scripts/exchange.py",
     "references/tool-exchange.md", "references/imported-assembly.md", "references/step-examples.md",
+    "references/indicator-enclosure.md", "assets/connector-access.svg",
     "references/product-workflow.md", "references/board-design.md", "references/circuit-authoring.md",
     "references/fit.md", "references/procurement.md",
     "fixtures/drone-module/requirements.json", "fixtures/sensor-plate/requirements.json",

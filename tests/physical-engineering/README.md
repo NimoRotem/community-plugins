@@ -24,6 +24,13 @@ prove that an installed Codex session loaded the skills and CAD tools.
 
 ## Exchanging models, parts and analysis
 
+The native KiCad pass runs the [connector access walkthrough](../../plugins/physical-engineering/references/indicator-enclosure.md)
+on its freshly exported board. It checks both failed fits, reopens the blocked
+volume and measures the revised cover against the board and plug path.
+The plug envelope is an explicit assumption. A separate assembly regression
+distinguishes material buried inside another solid from a genuine air gap
+inside a pocket.
+
 The [handheld display walkthrough](../../plugins/physical-engineering/references/imported-assembly.md)
 runs directly from its published commands. It reads an imported STEP and
 parts row, checks the gap, follows evidence into the workbook and rebuilds

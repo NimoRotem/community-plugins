@@ -1,26 +1,30 @@
 # Trace an installed part into a supplier request
 
 Keep the populated board or purchased subassembly on one installed line in
-`catalog/parts.csv`. Its children belong in a separate breakdown. For example,
-a product might use one board, while the shop quotes five boards and the
-distributor sells resistors in strips of ten. Those are three different counts.
+`catalog/parts.csv`. Its children belong in a separate breakdown. This keeps
+the quantity in one product distinct from the quantity to order for a build.
 
 ## Map a PLM or supplier export
 
-Keep the original extract and a repeatable mapping. Select the product revision,
-variant and effective date first. An internal item can have several approved
-manufacturer parts. Confirm the selected one before joining to a supplier code.
+Keep the original extract. Select the product revision, variant and effective
+date first. One internal item can have several approved manufacturer parts.
+Confirm the selected one before joining to a supplier code.
 
-| Source field | Destination or decision |
+The installed catalog requires exactly these columns, in order. The example
+assumes the first worksheet scope in `assembly.json` is `Fitted`. Use the
+actual scope and a source link relative to the delivered workbook or an HTTPS URL.
+
+```csv
+ID,Scope,Group,Part,Qty,Unit,Supply,Specification,Source
+PCB1,Fitted,Electronics,Control board,1,ea,Assemble,Rev B,boards/control/project/control.kicad_pro
+```
+
+| File in the recipe | What belongs there |
 | --- | --- |
-| Internal item and revision | Use a stable `ID` in `catalog/parts.csv`. Keep the revision in `Specification` and link the source extract or drawing. |
-| Quantity and unit | Use the installed quantity per product in `Qty` and `Unit`. Preserve leading zeros in identifiers. Convert units explicitly. |
-| Reference and variant | Join fitted board rows to placements for the same variant. Investigate duplicates, missing references and exclusions. |
-| Manufacturer, orderable part, distributor SKU | Keep `Manufacturer`, `MPN`, `Supplier` and `OrderCode` distinct. Record pack size, minimum and a dated source. |
-
-For example, two fitted references using the same resistor require ten resistors
-for five boards. At a pack size of eight, buy sixteen, assuming no higher minimum
-or spares. The installed list still counts the parent board once per product.
+| `catalog/parts.csv` | Stable item ID, revision in `Specification` and quantity per product. Convert units explicitly. |
+| Populated board BOM and placements under `boards/` | Fitted references and package locations for the same variant. Account for hand placements and exclusions. |
+| Board BOM or separate sourcing CSV under `boards/` | Manufacturer, manufacturer part number (MPN), supplier, order code, role, pack size, minimum and dated source. Preserve leading zeros. |
+| `catalog/procurement.json` | Join the installed parent ID to its board revision, file paths, build specification and requested lot. |
 
 Use a reviewed mapping script when columns differ. [Record its inputs and
 outputs](tool-exchange.md) so changes to the PLM extract or script flag the
@@ -33,7 +37,9 @@ derived catalog for review. Return proposed changes to the PLM owner.
    actual populated BOM and placement files intended for the supplier. Preserve
    native sources, drawing revisions, origin conventions and review reports.
 2. Add `catalog/procurement.json`. Each `parent_id` must match a distinct ID with
-   a whole quantity on the first (installed) sheet. The lot counts **parents**.
+   a whole quantity on the first (installed) sheet. Set `lot` to the number of
+   **parent assemblies** to order. If each product takes two boards, 20 products
+   need a lot of 40 boards before spares. The builder uses the lot you enter.
    Replace every example field below with the actual revision and shop choices.
 3. Fill gaps in the exported component data with a separate sourcing CSV. Run the
    normal [assembly build, verification and rebuild](assembly-designs.md).
@@ -103,7 +109,7 @@ Keep dated evidence for any availability or price claims.
 ```csv
 Reference,Role,Supplier,OrderCode,Pack,MOQ,Source
 U1,Measures ambient light,Example distributor,00123,1,1,https://parts.example/00123
-"R1,R2",Pull up the sensor bus,Example distributor,00456,10,1,https://parts.example/00456
+"R1,R2",Pull up the sensor bus,Example distributor,00456,8,1,https://parts.example/00456
 ```
 
 - Supply Reference, Role, Manufacturer, MPN, Supplier and OrderCode across the
@@ -120,10 +126,12 @@ U1,Measures ambient light,Example distributor,00123,1,1,https://parts.example/00
   origin, bottom-side mirroring and pin-one rotation against the shop preview.
   If a fitted part is installed by hand, record e.g.
   `"manual": {"J1": "Hand solder after washing"}` next to `placements`.
-  Every other fitted reference must have exactly one placement.
+  When a placement file is supplied, every other fitted reference must have
+  exactly one placement. Omitting the file skips placement reconciliation.
 - Pack means units per order increment. MOQ means minimum **units**. Both
-  default to one. Confirm both before pricing. Preserve leading zeros by
-  using the workbook or importing order codes as text.
+  default to one. Confirm both before pricing. In the example, five boards
+  need ten resistors. Buy two packs of eight. Import order codes as text to keep
+  leading zeros, or open the workbook.
 
 ## Read the handoff and obtain a real quote
 
@@ -164,7 +172,10 @@ in this template before use.
 ```
 
 The builder checks the request fingerprint and hashes the evidence file.
-A changed lot, revision, specification or input invalidates the recorded
-match. Remove the stale record and obtain an updated quote. Inspect the
-evidence yourself to confirm its contents, price and status. A matching hash
-alone cannot establish supplier acceptance, manufacturability or payment.
+A change to the specified lot, revision, build specification or files in the
+request invalidates the recorded match. Changes elsewhere, such as a different
+installed count in PLM, need a separate check. Recalculate the lot when the
+build changes. Retain the old request with its revision and obtain an updated
+quote for any changed request. Inspect the evidence yourself to confirm its
+contents, price and status. A matching hash alone cannot establish supplier
+acceptance, manufacturability or payment.

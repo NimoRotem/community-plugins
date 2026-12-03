@@ -129,3 +129,7 @@ python3 "$PE_PLUGIN/scripts/engineering.py" assembly-fit \
 ```
 
 Expect exit code **2**. The top moves to Z = 1.7. The solids still clear each other, but `candidate-fit/fit.json` shows only **0.3 mm**. The design needs another **0.2 mm** of nominal clearance to accept the replacement. If you change the window or mounting datum, check the revised model against the original limit. Keep the new part record, analysis and exchange record together in the next recipe.
+
+## How much should the window move?
+
+Suppose the panel stays centered, supplied thickness can be 0.08 mm above nominal and the window underside can sit 0.06 mm low. The extra thickness costs **0.04 mm** on this side. Moving the window up 0.35 mm would leave **0.30 + 0.35 − 0.04 − 0.06 = 0.55 mm** in this stack. That gives just 0.05 mm for all other effects, including flex. A rear-mounted display would lose the full thickness increase. Confirm the actual locating surfaces and drawing tolerances before machining the seat.

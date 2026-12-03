@@ -1,87 +1,82 @@
 # Physical Engineering for Codex
 
-Use Codex to carry a design change across mechanical CAD, PCB layout, simulation, sourcing and product lifecycle management (PLM). Start with a brief or bring the files your team already works in. Keep the editable designs, the reasons for each decision and the checks another engineer can repeat.
+Design hardware in Codex, from a brief through editable CAD, a routed board and a bill of materials (BOM). If you already have a design, start with the part that changed. Give Codex the models, analysis scripts, supplier records and test results so it can trace what needs another look.
 
-For example, a replacement connector can pass every PCB design rule and still hit the lid. Ask Codex to measure the installed gap, show the collision, compare a revised layout and trace the replacement into the bill of materials (BOM). If an analysis used the old board, Codex can flag the changed input before someone signs off on the report.
+**[Install and try it](#install)** · **[Work across tools](references/tool-exchange.md)** · **[Take a design through review](references/product-workflow.md)**
 
-**[Follow a design change](references/product-workflow.md)** · **[See what each tool exchanges](references/tool-exchange.md)** · **[Install](#install)**
+## Will the power plug actually fit?
 
-## Start with the question you have
+In the [indicator board walkthrough](references/new-board/README.md), Codex wires a circuit, routes three connections and checks the saved design in KiCad. The board passes. Raising the cover gives the pins enough clearance. The technician still cannot plug in power from above.
 
-| What you have | What Codex can do |
+[![Section through the power header. Raising the cover still blocks insertion. A port clears the assumed plug path by 0.55 mm.](assets/connector-access.svg)](references/indicator-enclosure.md)
+
+[Follow J1 from the schematic into the cover design](references/indicator-enclosure.md). Use the populated STEP and placement data to locate the pins, cut the opening and measure clearance through insertion. The example shows exactly where the evidence ends. The BOM specifies a footprint. Purchasing still needs a matched connector pair and its drawing.
+
+## Bring the work you already have
+
+| Start with | What you can ask Codex to do |
 | --- | --- |
-| A part to design | [Build a parametric model](references/custom-part.md), export STEP and STL, and check dimensions, bores, keepouts and mass against a saved brief. |
-| A housing and a board from different tools | Inspect the exported bodies, then [measure installed fit](references/fit.md) between two STEP files. Open the interference solid in CAD. [Repeat the FreeCAD, Onshape and Altium file checks](references/step-examples.md). |
-| A board to design or revise | [Work in a native KiCad project](references/circuit-authoring.md), check connections and routing, then [export](references/board-design.md) fabrication files, placements and a populated STEP. |
-| A PLM export, supplier change or analysis result | [Track the files behind a decision](references/tool-exchange.md). Record a model, script and report together. Find which recorded files changed before reusing the result. |
-| A product to build | [Assemble and verify parts](references/assembly-designs.md), explore an exploded view, and [trace fitted quantities to purchase quantities](references/procurement.md) in a workbook and draft quote request. Rebuild from the handoff in a fresh directory. |
+| A brief, drawing or set of constraints | [Design a part](references/custom-part.md) or [build a new assembly](references/new-assembly.md). Keep editable parameters, printable meshes and measurements against the brief. |
+| Models from different editors | [Inspect and align STEP exports](references/fit.md) from tools such as FreeCAD, Onshape, KiCad and Altium Designer. Find the closest parts, save collision geometry and compare revisions. |
+| A new or existing KiCad project | [Wire and route specific connections](references/circuit-authoring.md), check the saved schematic and layout, then [export fabrication files](references/board-design.md), placements and a populated model. |
+| A simulation, lab report or engineering script | [Record the inputs and results](references/tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs). Detect changed files and identify what needs to run again. |
+| Product lifecycle management (PLM) and supplier exports | [Map revisions and fitted references to orderable parts](references/procurement.md). Calculate lot quantities, account for pack sizes and prepare a local quote request. |
+| A design another engineer needs to reproduce | [Build a handoff](references/assembly-designs.md) with sources, an exploded view, checks and a purchasing workbook. Rebuild in a fresh directory and compare the exported solids. |
 
-Keep editing in the tool that owns each design. KiCad has dedicated commands. FreeCAD, Onshape and Altium Designer can contribute **exported geometry**. Keep their native files or document versions for the next edit. Bring simulation, PLM and supplier data in as selected files, with any scripts used to transform them. The [exchange guide](references/tool-exchange.md) explains which checks run automatically and where a person or another tool takes over.
-
-[![A supplier substitution in a handheld. Both displays fit without collision, but the replacement misses the clearance requirement.](assets/display-clearance.svg)](references/imported-assembly.md)
-
-[Run the display comparison](references/imported-assembly.md) from a parts row and a STEP model. The assembly rebuild repeats the gap measurement.
-
-## Try it in Codex
-
-Select **Physical Engineering** in Codex and open the project folder. Start from a brief or pick up an existing design at any of these steps.
-
-**Design** a handheld console around parts you already have.
-
-```text
-Use $engineer-subsystem. Build a handheld around the display drawing,
-button travel and board outline in this folder. Keep the connector
-accessible. Show the editable shell, the installed stack and the smallest
-gap. Flag any dimensions you had to assume.
-```
-
-**Verify** a change across two editors.
-
-```text
-Use $verify-engineering-design. Our plant monitor lid is in Onshape and
-the populated board came from KiCad. Compare both board revisions against
-the exported lid at the mounting datums. We need 0.5 mm above the tallest
-part. Show me where the gap is tightest and which packages lack models.
-```
-
-**Hand off** a revision another engineer can reproduce.
-
-```text
-Use $prepare-engineering-handoff. Reconcile the fitted parts with the PLM
-export and supplier pack sizes for 20 units. Rebuild the assembly. Tell me
-which checks you reran, which reports came from others and what still
-needs bench testing. Keep the supplier request local.
-```
+The plugin includes Python CAD and dedicated KiCad commands. Other editors contribute files. Keep native feature history, constraints and electrical rules in the source project. Use your solver for the analysis and your PLM system for controlled changes. The [tool guide](references/tool-exchange.md) lists what to export, what Codex checks locally and where to make the next edit.
 
 ## Install
 
-For the published plugin, add the community marketplace and install Physical Engineering. Skip the first command if the marketplace already includes this package. To try a change under review, replace `main` with its commit SHA.
+1. In Codex Desktop, choose **Add plugin marketplace** if you need the community catalog. Enter `openai/community-plugins` and Git ref `main` for the published version. To fetch only this plugin, enter `.agents/plugins` and `plugins/physical-engineering` on separate lines under **Sparse paths**.
+2. Install **Physical Engineering** from that catalog. Start a new chat in a writable project folder.
 
-```sh
-codex plugin marketplace add openai/community-plugins --ref main \
-  --sparse .agents/plugins --sparse plugins/physical-engineering
-codex plugin add physical-engineering@community-plugins
-codex plugin list --marketplace community-plugins --json
-```
-
-Start a fresh Codex session. For a local checkout, use `codex plugin marketplace add /absolute/path/to/community-plugins` as the first command instead. See the [repository instructions](https://github.com/openai/community-plugins#add-it-to-codex) for the Desktop flow. For shell commands set `PE_PLUGIN` to the directory containing this README and `scripts/` in the version you are using.
-
-Install only what the task needs. See [compatibility and test coverage](references/compatibility.md).
-
-- **Check recorded files** with the Python standard library using `scripts/exchange.py`.
-- **Measure solids or build CAD** with the [pinned local runtime](references/assembly-designs.md#prepare-the-runtime-once). The tested target is Apple silicon macOS, Python 3.14 and uv. Setup installs build123d and Text-to-CAD dependencies. The [Text-to-CAD editor tools](https://github.com/earthtojake/text-to-cad/blob/v0.10.3/docs/install.md) have their own optional Codex setup.
-- **Edit or check a native board** with a separate [KiCad installation](references/board-design.md). You can measure an already exported STEP without installing the board editor.
+For a specific revision, a local checkout or shell commands, see [CLI installation and updates](references/compatibility.md#install-from-the-command-line).
 
 ### First measurement
 
-With the CAD runtime ready, try two solids already exported in the same installed coordinates. Use a new output directory and your actual clearance requirement.
+Try this in an empty folder. The plugin includes the enclosure and board model. Measuring them uses the [local CAD runtime](references/assembly-designs.md#prepare-the-runtime-once), tested on Apple silicon macOS with Python 3.14 and uv. Setup downloads pinned dependencies.
 
-```sh
-python3 "$PE_PLUGIN/scripts/engineering.py" inspect-step board.step
-python3 "$PE_PLUGIN/scripts/engineering.py" assembly-fit lid.step board.step fit-01 --min-mm 0.5
+```text
+Use $engineer-subsystem. Prepare the CAD runtime if needed. Copy the
+sensor-enclosure example here and build it. Show me the exploded assembly.
+Can we raise the board 0.50 mm and still leave at least 6.10 mm under
+the lid? Measure both positions, keep the original and show me the gap.
 ```
 
-Read `fit-01/fit.json` and open `fit-01/fit.step`. Compare the inventory with the fitted parts list. A missing model cannot collide. A failed clearance keeps its measurements. A collision also produces `interference.step`. If the files have different origins, [supply the installation transform](references/fit.md).
+Expect **6.20 mm** originally and **5.70 mm** after the move. Both positions clear the lid. Only the original meets the requirement.
+
+Already have two solids? [Measure your own STEP files](references/fit.md). Native board work needs [KiCad](references/board-design.md). To try the plugin with Python alone, [check a battery estimate after changing a sampling interval](references/tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs).
+
+## Try it on your project
+
+Open the project folder in Codex. Pick the skill that matches the work. Name the revision and the decision you need to make.
+
+**Design a handheld** from a [brief](references/brief-template.md).
+
+```text
+Use $engineer-subsystem. Design a handheld around the display drawing,
+button travel and board outline in this folder. Compare two mounting
+options. Keep the connector accessible and show how the case goes
+together. Give me editable geometry and flag dimensions you had to assume.
+```
+
+**Check a board change** against an enclosure.
+
+```text
+Use $verify-engineering-design. Compare both KiCad board revisions with
+the Onshape lid export at the mounting datums. We need 0.5 mm minimum
+distance from the components to the lid. Show the closest pair. Use the
+fitted BOM, placements and export logs to flag missing or uncertain models.
+```
+
+**Prepare a prototype build** for review.
+
+```text
+Use $prepare-engineering-handoff. Reconcile the fitted parts with our PLM
+export and supplier pack sizes for 20 units. Rebuild the assembly. Show me
+which results you reproduced, which came from supplied reports and what
+we need to measure on the first unit. Keep the quote request local.
+```
 
 ## Worked examples
 
@@ -89,7 +84,7 @@ Read `fit-01/fit.json` and open `fit-01/fit.step`. Compare the inventory with th
 | --- | --- |
 | [Handheld display and window](references/imported-assembly.md) | Bring a supplied solid into a new assembly, check the gap and rebuild with the original inputs. |
 | [Two-piece gauge](references/new-assembly.md) | Write a complete assembly from an empty directory and measure a slot between two printable parts. |
-| [Indicator PCB](references/new-board/README.md) | Create an editable schematic and board, resolve open connections and inspect the exported files. |
+| [Indicator PCB](references/new-board/README.md) | Build a board from scratch, then [design a cover around its connector](references/indicator-enclosure.md). |
 | [Sensor enclosure](references/assembly-designs.md) | Copy a working recipe with `assembly-init`, inspect the housing and board, and substitute your interfaces. |
 | [Lantern 65 film](https://github.com/openai/community-plugins/tree/main/docs/media/physical-engineering/lantern-65) | Follow a custom board from schematic to frame clearance and a supplier quote. The [Whoop 65 recipe](references/whoop-65.md) uses purchased board envelopes. The [tray exercise](references/session-guide.md) has its own inspection rules. |
 

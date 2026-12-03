@@ -105,7 +105,7 @@ selection and bench qualification explicit as subsequent work.
    personal paths, unrelated plugin output and token-bearing viewer addresses
    from the published replay and transcript.
 
-Run the pinned setup described in the README. Do not update dependencies during
+Follow the [pinned CAD setup](../plugins/physical-engineering/references/assembly-designs.md#prepare-the-runtime-once). Do not update dependencies during
 the official take. Keep exact recorded assets immutable and maintain the separate
 [compatibility note](../plugins/physical-engineering/references/compatibility.md).
 

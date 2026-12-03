@@ -41,6 +41,8 @@ Inspect STEP/STL, any drawing, requirements and measurement comparisons. Preserv
 
 ## Deliver
 
+When prototype data exists, identify the as-built unit, substitutions, test conditions, method and uncertainty. Compare readings to predictions and record unexplained differences. For a first build, name the measurement that could change the decision and where to take it.
+
 Link the selected revision, rebuild instructions, results and unresolved requirements. Distinguish measurements made now, supplied reports, planned tests and approvals. A failed design can be useful as a documented review result. Never call it ready for release.
 
 Inspect the whole bundle for private source, licensed data, supplier terms, credentials, personal paths and viewer tokens. Separate the internal rebuild package from a supplier subset. Keep requests local until authorized to share the specific files. Obtain separate authorization for purchases and external release changes.

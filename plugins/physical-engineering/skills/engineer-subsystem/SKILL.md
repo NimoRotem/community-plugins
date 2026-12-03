@@ -20,6 +20,8 @@ Set `PE_PLUGIN` to the installed root, two directories above this skill director
 
 ## Build and revise
 
+For a new product, identify the constraint most likely to change the architecture. Estimate it early, compare feasible options where useful and show the tradeoff. For an existing product, establish the as-designed revision and any known as-built differences. Keep a baseline for comparison.
+
 For CAD work, set `PE_RUNTIME` and prepare the [pinned runtime](../../references/assembly-designs.md#prepare-the-runtime-once) once. Review received executable code. Set axes, limits, tolerances and the source of each critical dimension before modeling. Keep estimated envelopes identifiable. Check at least one asymmetric feature and any missing package bodies.
 
 For a multi-part design, keep selected external files in `inputs/`, board projects in `boards/` and the editable generator in `geometry/`. Review all attachments and set `"include_inputs": true` if the recipe uses `inputs/`. Declare installed occurrences and checks in `assembly.json`. Include unsupported requirements and how to assess them in `handoff.md`. Build in a fresh directory.
@@ -40,6 +42,6 @@ python3 "$PE_PLUGIN/scripts/engineering.py" verify my-part
 
 New studies default to `mechanical-part`. Omitting requirements starts a sensor plate. For an agreed change, use `change my-part --requirements revised.json --reason "…"` and verify the existing geometry first. Only use the specialized [tray study](../../references/session-guide.md) or [Whoop assembly](../../references/whoop-65.md) when requested.
 
-When an interface fails, keep the original result. Revise the owning feature and rerun the same check. Never weaken limits or edit a checker to obtain a pass. Trace dependent analyses, parts, exports and quotes. Distinguish authored work, imported files, replays and operations still needed in another tool.
+Check how parts are assembled, used and serviced. A board can fit while a [plug cannot be inserted](../../references/indicator-enclosure.md). Keep tolerance and travel assumptions explicit. When an interface fails, keep the original result. Revise the owning feature and rerun the same check. Never weaken limits or edit a checker to obtain a pass. Trace dependent analyses, parts, exports and quotes. Distinguish authored work, imported files, replays and operations still needed in another tool.
 
 Show the editable sources, actual view or measurement, revision and next decision. Use `verify-engineering-design` for independent checks and `prepare-engineering-handoff` for a reproducible delivery. Keep uploads, external messages, PLM writes and purchases within explicit authorization.
