@@ -187,9 +187,7 @@ Start a new task and select **Review Local Changes** from the skill picker
 or use its full name in the prompt.
 
 ```text
-Use $local-review-workbench:review-local-changes on the bundled API example.
-Explain the intended change, trace the caller, and report any compatibility
-issues. Leave the files unchanged and skip the evaluation materials.
+Use $local-review-workbench:review-local-changes on the bundled API example. Trace the caller and skip the answer key.
 ```
 
 This preview contains instructions and fixtures, with no additional server,

@@ -54,8 +54,16 @@ function inspectResources(root) {
   const skillPrompt = metadata.match(/^[ \t]+default_prompt:[ \t]*(.+)$/m)?.[1];
   assert.ok(skillPrompt, "Missing skill picker prompt");
   const selector = "$" + manifest.name + ":" + name;
-  assert.ok(manifest.interface.defaultPrompt.length > 0);
-  for (const prompt of [...manifest.interface.defaultPrompt, skillPrompt]) {
+  // Codex omits overlong starters from plugin/list and plugin/read, even
+  // when pasting the same text directly would invoke the installed skill.
+  const prompts = manifest.interface.defaultPrompt;
+  assert.ok(Array.isArray(prompts) && prompts.length >= 1 && prompts.length <= 3,
+    "Provide one to three marketplace starter prompts");
+  for (const prompt of prompts) {
+    const normalized = prompt.trim().replace(/\s+/gu, " ");
+    assert.ok([...normalized].length <= 128, "Codex drops starter prompts over 128 characters");
+  }
+  for (const prompt of [...prompts, skillPrompt]) {
     assert.deepEqual(prompt.match(/\$[\w:-]+/g), [selector], "Use the installed skill name");
   }
 

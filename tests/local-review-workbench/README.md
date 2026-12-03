@@ -19,6 +19,11 @@ that a model follows the instructions, that a review is accurate, or that the
 plugin installs successfully in a particular Codex client. The content scan is
 also not an exhaustive secret scanner.
 
+Codex shows at most three marketplace starters and drops entries longer than
+128 characters after normalizing whitespace. On a fresh install, check that
+both starters appear in the plugin details and that selecting each one loads
+the installed skill. Pasting the prompt directly only tests invocation.
+
 ## Installed-client and behavior evaluation
 
 For a paired review, give two fresh tasks the same four input paths in separate

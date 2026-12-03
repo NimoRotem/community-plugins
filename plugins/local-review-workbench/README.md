@@ -36,17 +36,13 @@ marketplace ref and installation with `codex plugin list` before continuing.
 Try the bundled API example first. It uses invented data and needs no credentials:
 
 ```text
-Use $local-review-workbench:review-local-changes to review the bundled API example.
-Explain the change, trace the caller, and report any compatibility issues.
-Leave files unchanged and skip the evaluation materials.
+Use $local-review-workbench:review-local-changes on the bundled API example. Trace the caller and skip the answer key.
 ```
 
 Then use it in the session where you made a change:
 
 ```text
-Use $local-review-workbench:review-local-changes on my current changes.
-Explain what this PR does and where I should focus my review. Report validated
-issues and separate optional suggestions. Preserve the working tree.
+Use $local-review-workbench:review-local-changes on my changes. Explain what changed, where to look, and any verified issues.
 ```
 
 You can also provide a PR URL or the base and head Git refs. If the skill cannot
