@@ -25,9 +25,11 @@ prove that an installed Codex session loaded the skills and CAD tools.
 ## Pip, the CAD and PCB walkthrough
 
 The native macOS pass runs the [published commands](../../plugins/physical-engineering/references/pip/README.md)
-from a fresh copy. It follows the LED connections through KiCad, reopens
-the blade collision and checks each revised propeller clearance. It compares
-the displayed assembly with the STEP and checks the two print meshes.
+from a fresh copy. It builds the controller and face, checks the firmware pin map
+against KiCad, measures insertion and rotor clearance, reconciles the two parts
+lists and checks the displayed assembly and all three print meshes against STEP.
+The [firmware build](../../plugins/physical-engineering/references/pip/controller/firmware/README.md)
+is separate. CI does not flash hardware or establish flight performance.
 See [how to reproduce the illustrations](support/pip/README.md).
 
 ## Exchanging models, parts and analysis

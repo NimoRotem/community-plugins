@@ -21,7 +21,7 @@ Keep the native files editable. Decide where each dimension or value is controll
 | Purchased parts | Manufacturer part number, drawing revision, fitted variant, substitutions and which dimensions come from a model or estimate. |
 | Analysis and test | Load cases, constraints, operating conditions, units, acceptance limit, measurement method and uncertainty. |
 
-On [Pip](pip/README.md), KiCad owns the eye board outline and LED positions. CAD owns the motor spacing and the board mount. Export the populated board and record its installed rotation and translation. That lets you try a different mount without redrawing the board.
+On [Pip](pip/README.md), KiCad defines the controller holes and the solder pads on both boards. CAD defines the frame, mounts and wire paths. Export each populated board and record its installed rotation and translation. That lets you try a different mount without redrawing the board.
 
 ## 3. Author or revise the design
 

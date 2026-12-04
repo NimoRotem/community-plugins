@@ -1,7 +1,6 @@
 """Build Pip around the KiCad export, check blade travel and make an offline viewer."""
 
 import argparse
-import csv
 import itertools
 import json
 import os
@@ -18,7 +17,7 @@ sys.path[:0] = [str(HERE), str(SCRIPTS)]
 import airframe
 import assembly_fit as fit
 import motion
-from assembly_catalog import build as catalog
+import parts
 from engineering import digest
 
 
@@ -56,7 +55,8 @@ def check(out):
         folder.mkdir()
         report = fit.inspect(fixed, moving, dict(min_mm=0.5, **pose), folder if keep else None)
         report["inputs"] = {
-            k: {"file": p.name, "sha256": digest(p)} for k, p in (("fixed", fixed), ("moving", moving))
+            k: {"file": p.name, "sha256": digest(p)}
+            for k, p in (("fixed", fixed), ("moving", moving))
         }
         save(folder / "fit.json", report)
         s = results[key] = report["summary"]
@@ -94,119 +94,45 @@ def check(out):
     return results
 
 
-def parts_list(release, out):
-    scopes = ["Airframe and layout", "Eye board"]
-    rows = [
-        (
-            "F1",
-            "Printed",
-            "Frame with four guards",
-            1,
-            "Make",
-            "Check motor holes and cell retention.",
-            "frame.stl",
-        ),
-        (
-            "F2",
-            "Printed",
-            "Hood",
-            1,
-            "Make",
-            "Rear entry for the board. Bond the sides and locating pins.",
-            "hood.stl",
-        ),
-        (
-            "M",
-            "Propulsion",
-            "Motor",
-            4,
-            "Envelope",
-            "1 mm shaft. Confirm mounting pattern, load and drive.",
-            "assembly.step",
-        ),
-        (
-            "P",
-            "Propulsion",
-            "Propeller",
-            4,
-            "Model",
-            "31 mm envelope. Two of each handedness.",
-            "prop.step",
-        ),
-        (
-            "FC",
-            "Power and control",
-            "Flight electronics",
-            1,
-            "Envelope",
-            "Select controller and drives. Verify the regulated eye supply.",
-            "flight-stack.step",
-        ),
-        (
-            "B",
-            "Power and control",
-            "Cell",
-            1,
-            "Envelope",
-            "Check dimensions, current, restraint and leads.",
-            "flight-stack.step",
-        ),
-    ]
-    items = [
-        (ref, scopes[0], group, name, qty, "each", supply, note, source)
-        for ref, group, name, qty, supply, note, source in rows
-    ]
-    items.append(
-        (
-            "PCB",
-            scopes[1],
-            "Board",
-            "Bare eye board",
-            1,
-            "each",
-            "Make",
-            "J1 is a pair of wire holes. Add leads to a regulated 3.3 V supply.",
-            "face.step",
-        )
-    )
-    with (release / "bom.csv").open(encoding="utf-8-sig", newline="") as stream:
-        for row in csv.DictReader(stream):
-            items.append(
-                (
-                    row["Reference"],
-                    scopes[1],
-                    "Fitted",
-                    row["Value"],
-                    1,
-                    "each",
-                    "Select",
-                    row["Footprint"],
-                    "face.step",
-                )
-            )
-    with (out / "bom.csv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream)
-        writer.writerow(catalog.FIELDS)
-        writer.writerows(items)
-    parts = catalog.read_parts(out / "bom.csv", scopes)
-    book = catalog.workbook_files(parts, "Pip / design parts, hardware selection open", scopes, {})
-    catalog.write_workbook(out / "bom.xlsx", book)
-
-
-def build(release, out):
-    # Work from the saved export. The user may have opened or edited the live
-    # project since then. Never mix a new parts table with an older solid.
+def checked_release(release, name):
+    """Only consume the saved revision, even if a live KiCad project is open."""
     manifest = release / "manifest.json"
     record = json.loads(manifest.read_text(encoding="utf-8"))
-    if record.get("command") != "export" or record.get("status") != "pass":
-        raise ValueError("Expected a successful KiCad export. Run eyes.py or export the revised board.")
-    for file in ("board.step", "bom.csv"):
+    clean = {
+        "erc": {"violations": 0},
+        "drc": {"violations": 0, "unconnected_items": 0, "schematic_parity": 0},
+    }
+    if (
+        record.get("command"),
+        record.get("project"),
+        record.get("status"),
+        record.get("checks"),
+    ) != ("export", name + ".kicad_pro", "pass", clean):
+        raise ValueError(f"Expected a checked KiCad export for {name}")
+    for file in (
+        "board.step",
+        "bom.csv",
+        "placements.csv",
+        f"gerbers/{name}-F_Cu.gbr",
+        "fabrication.zip",
+    ):
         if record.get("sha256", {}).get(file) != digest(release / file):
             raise ValueError(
                 f"{file} differs from the KiCad export. Re-export the board and parts together."
             )
-    board = release / "board.step"
-    airframe.build(board, out)
+    return {
+        "manifest_sha256": digest(manifest),
+        "board_sha256": digest(release / "board.step"),
+        "sources": record["source_sha256"],
+    }
+
+
+def build(eyes, controller, out):
+    boards = {
+        "eyes": checked_release(eyes, "eyes"),
+        "controller": checked_release(controller, "pip-fc"),
+    }
+    airframe.build(eyes / "board.step", out, controller / "board.step")
     count = static_assembly(out / "assembly.step")
     results = check(out)
     passed = all(
@@ -219,20 +145,37 @@ def build(release, out):
         {
             "final_clearance": "pass" if passed else "fail",
             "installed_solids": count,
-            "export_manifest_sha256": digest(manifest),
-            "board_sha256": digest(board),
+            "boards": boards,
+            "mounts_sha256": digest(out / "mounts.json"),
             "assembly_sha256": digest(out / "assembly.step"),
             "checks": results,
         },
     )
-    parts_list(release, out)
-    offsets = {"hood": 1.96, "eyes": 1.30, "flight_stack": -0.60}
+    parts.write(eyes, controller, out)
+    offsets = {
+        "hood": 1.55,
+        "eyes": 1.05,
+        "eye_leads": 0.54,
+        "receiver": 0.37,
+        "boost": 0.37,
+        "flight_controller": -0.45,
+        "mounts": -0.79,
+        "esc": -1.08,
+        "saddle": -1.45,
+        "cell": -1.85,
+    }
     for name in json.loads((out / "poses.json").read_text())["rotors_mm"]:
         offsets["motor_" + name] = 0.36
         offsets["prop_" + name] = 0.85
     display = {
         "title": "Pip",
-        "subtitle": "65 mm quad · LED nose board and airframe",
+        "subtitle": "65 mm quad · F405 flight controller and LED eyes",
+        "details": {
+            "flight_controller": {
+                "label": "Flight controller",
+                "camera": {"yaw_deg": 180, "elevation_deg": 72, "zoom": 1.23},
+            }
+        },
         "focus": "eyes",
         "focus_label": "Eye board",
         "explode": offsets,
@@ -240,17 +183,25 @@ def build(release, out):
     }
     save(out / "checks/assembly.json", {"display": display})
     subprocess.run(
-        [sys.executable, "-B", SCRIPTS / "assembly_display/build.py", out, out / "checks"], check=True
+        [sys.executable, "-B", SCRIPTS / "assembly_display/build.py", out, out / "checks"],
+        check=True,
     )
     motion.build(out, SCRIPTS.parent / "references/pip/turn.template.html")
     if not passed:
-        raise SystemExit("Final rotor clearance failed. Inspect clearance.json and revise the design.")
-    print(f"Final clearances passed. Turn the blade in {out / 'turn.html'} or open {out / 'viewer.html'}")
+        raise SystemExit(
+            "Final rotor clearance failed. Inspect clearance.json and revise the design."
+        )
+    print(
+        f"Final clearances passed. Turn the blade in {out / 'turn.html'} or open {out / 'viewer.html'}"
+    )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("release", type=Path, help="KiCad release directory produced by eyes.py")
+    parser.add_argument("eyes", type=Path, help="KiCad release directory produced by eyes.py")
+    parser.add_argument(
+        "controller", type=Path, help="KiCad release directory produced by controller/build.py"
+    )
     parser.add_argument("out", type=Path, help="new output directory")
     args = parser.parse_args()
-    build(args.release, args.out)
+    build(args.eyes, args.controller, args.out)

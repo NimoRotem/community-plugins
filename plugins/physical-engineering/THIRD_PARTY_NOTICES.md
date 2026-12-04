@@ -1,7 +1,7 @@
 # Third-party notices
 
-Original Physical Engineering scripts, fixtures, skills, icon and documentation
-are licensed under Apache-2.0; see LICENSE.
+Unless marked otherwise, the original Physical Engineering scripts, fixtures,
+skills, icon and documentation use the Apache-2.0 license in LICENSE.
 
 ## KiCad
 
@@ -15,6 +15,12 @@ using symbols, footprints and component geometry from the KiCad 9.0.2
 stock libraries. Credit to the KiCad library contributors. See the
 [KiCad library license and design exception](https://www.kicad.org/libraries/license/).
 The example reads the libraries from your KiCad installation.
+
+## Pip flight controller and firmware
+
+The Pip design adapts the processor interface, motion sensor footprint and mounting outline of Tony Loehr’s Apache-2.0 Lantern F405 example. The new circuit, placement and routes are described in the [controller notes](references/pip/controller/README.md).
+
+The Pip target header `config.h` uses [GPL-3.0-or-later](references/pip/controller/firmware/COPYING). The optional [firmware build](references/pip/controller/firmware/README.md) uses Betaflight under its GNU General Public License. The plugin contains the target configuration and build tools. It fetches upstream source only when you explicitly run that build without a local archive. Keep the matching source, configuration and license with any firmware you distribute.
 
 ## Text-to-CAD
 

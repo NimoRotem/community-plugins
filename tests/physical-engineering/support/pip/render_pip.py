@@ -13,7 +13,7 @@ preview. Only the renderer needs these dependencies. Inspect the image before
 replacing plugins/physical-engineering/assets/pip.png.
 
 The GLB supplies every part and pose, including the smile artwork and the
-space reserved for flight electronics. The finishes and LED glow illustrate
+installed flight controller and modeled peripherals. The finishes and LED glow illustrate
 the design. Use the STEP checks for dimensions.
 """
 
@@ -52,18 +52,18 @@ def studio(draft):
             "type": "perspective",
             "fov": 23.25,
             "fov_axis": "x",
-            "to_world": T().look_at(origin=[48, 120, 234], target=[-2, 6, 0], up=[0, 1, 0]),
+            "to_world": T().look_at(origin=[51, 111, 243], target=[-2, -1, 0], up=[0, 1, 0]),
             "film": {
                 "type": "hdrfilm",
                 "width": 768 if draft else 1536,
-                "height": 422 if draft else 844,
+                "height": 500 if draft else 1000,
                 "rfilter": {"type": "gaussian"},
             },
             "sampler": {"type": "independent", "sample_count": 64 if draft else 768},
         },
         "ground": {
             "type": "rectangle",
-            "to_world": T().translate([0, -11, 0]) @ T().rotate([1, 0, 0], -90) @ T().scale(10000),
+            "to_world": T().translate([0, -20, 0]) @ T().rotate([1, 0, 0], -90) @ T().scale(10000),
             "bsdf": {"type": "diffuse", "reflectance": rgb([0.99, 0.91, 0.79])},
         },
         "sky": {"type": "constant", "radiance": rgb([0.16, 0.19, 0.25])},
@@ -100,6 +100,7 @@ def finishes(name, part):
     else:
         palette = {
             "frame": (0.013, 0.345, 0.282),
+            "saddle": (0.013, 0.345, 0.282),
             "hood": (1, 0.18, 0.027),
             "prop": (1, 0.77, 0.48),
             "smile": (1, 1, 0.93),

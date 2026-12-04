@@ -1,50 +1,64 @@
-# Give Pip a face
+# Build Pip, a palm-sized quadcopter
 
-Once a tiny quadcopter gets across the room, it’s hard to tell which way it’s pointing.
+Pip has two custom boards. The one you can see gives Pip a face. The one under the frame reads motion and tells four motors how to respond.
 
-Give it two amber eyes. Put them on a small circuit board and tuck it between the front propellers. Now turn a blade.
+[![Pip with mint propeller guards and a smiling orange hood](../../assets/pip.png)](airframe.py)
 
-[![Pip, a mint quad with an orange hood, two amber LED eyes and a silkscreen smile](../../assets/pip.png)](airframe.py)
-
-The frame measures **65 mm diagonally between motor centers**. The picture is a render of the CAD assembly with the LEDs lit for illustration. The eye board is the circuit you design here. The separate flight controller, battery and motors are space models.
+The motors sit **65 mm apart diagonally**. This is a prototype design. You can inspect both circuits, build the flight firmware and measure the assembly. The hardware still needs [bench and flight tests](bench.md).
 
 ## Try it in Codex
 
-[Install Physical Engineering](../../README.md#install) and open a writable folder. This example uses the plugin’s CAD runtime and the macOS KiCad 9.0.2 bundle. If you only want to inspect the design, the pictures and measurements below follow the same build.
+[Install Physical Engineering](../../README.md#install), prepare the tools below and open a writable folder.
 
 ```text
-Use $engineer-subsystem and the Pip example in references/pip. Copy
-the editable design here. Build the two LED eyes in KiCad and show me
-the traces. Put the exported board between the front props. Show me
-the front left blade parked, then turn it another 18 degrees.
+Use $engineer-subsystem to build Pip from references/pip.
+Suppose the pilot wants to hover and Pip starts rolling right.
+Show me how the gyro tells the F405 and trace the command for
+the front-right motor on the actual KiCad board.
 
-Keep the PCB and motor spacing fixed. Show how moving the board back
-changes the clearance. Check a full turn at every motor, keep the
-collision geometry and open model/turn.html so I can turn the blade. Then
-show me the exploded view.
+Can we install that board from above? Try it in CAD. Show me
+where it catches and how the removable bottom solves it.
+Then follow the two wires to Pip’s eyes and turn the front prop.
+Finish with the exploded drone and the checks left before flight.
 ```
 
-## Start with the eyes
+## Follow a correction
 
-[![KiCad layout with the two LED footprints, power pads, resistor pads and the smile printed between the eyes](../../assets/pip-board.png)](eyes.py)
+<img src="../../assets/pip-fc.png" width="380" alt="KiCad top view of Pip’s populated four-layer controller, with the processor in the center and the gyro below it">
 
-The [board source](eyes.py) creates a **20 × 10 mm** two-layer PCB. Follow the coral trace from J1 pin 1 to the two 680 Ω resistors. Each resistor feeds one LED. The blue traces return to J1 pin 2 on the back. The smile is on the front silkscreen.
+Open `fc/trace.html`. Choose **Gyro** and zoom to the highlighted signal. The ICM-42688-P measures how fast Pip rolls. The STM32F405 reads that rate over SPI. Choose **Radio** to see where the pilot’s command enters.
 
-Assume a regulated 3.3 V supply and a 2.0 V forward drop. Each branch draws about **1.9 mA**, or **3.8 mA** together. Check the selected LED and rail before wiring. J1 is a pair of plated holes for leads, so the fitted parts list contains only D1, D2, R1 and R2.
+Now choose **Motors**. To arrest a right roll, Pip needs more thrust on the right relative to the left. Follow one output from processor pin **PB7** to pad **TP2**. A wire carries that digital command to a separate electronic speed controller (ESC), which drives the front-right motor. Motor names here assume a top view with the nose pointing away.
+
+The [controller guide](controller/README.md) has the schematic connections, four-layer layout and wiring table. The [Betaflight target](controller/firmware/README.md) assigns the same pins in software. The trace view reads the saved layout. It shows the signal paths, with the board’s inner planes hidden.
+
+## Can you get the board into the frame?
+
+All four mounting holes line up. Try lowering the populated board through the prop guards.
+
+![A diagonal section through the measured STEP solids. The board hits opposite guards above its seat and fits from below.](../../assets/pip-entry.svg)
+
+At 12 mm above its seat, **all four corners hit**. Open `model/top-entry.step` and `model/top-entry-interference.step` to inspect the shared material. In `model/viewer.html`, choose **Exploded** and **Flight controller**. A removable saddle lets the board go in from below. The straight approach to the bare frame clears by at least **0.82 mm**. Once seated, the board clears the ESC envelope by **1.60 mm**.
+
+## Follow power to the eyes
+
+[![The eye board has two LEDs, two resistors and a smile on the silkscreen](../../assets/pip-board.png)](eyes.py)
+
+Trace the red wire from TP21 through the frame to J1 on the **20 × 10 mm** face. TP22 is the return. Each eye has a 680 Ω resistor. A [Kingbright yellow LED](https://www.kingbrightusa.com/images/catalog/SPEC/WP710A10LYD.pdf) typically drops 1.85 V at 2 mA, giving roughly 2.1 mA per eye from 3.3 V. The amber glow in the render illustrates the lights. The smile costs no power.
 
 ## Watch the front left blade
 
-![With the board in the first position, the parked blade clears by 1.26 mm and the turned blade clips it. Moving the same board back 10 mm leaves 3.06 mm to the nearest LED across a full turn.](../../assets/pip-clearance.svg)
+Face Pip for this view. The prop on your left is motor **2** on the wiring diagram. Open `model/turn.html`.
 
-1. **Parked.** Try the board near the nose, before designing its mount. At 18° the front left blade clears the board by **1.26 mm**.
-2. **Turned.** At 36° the tip cuts into the board. Open the two solids together, then open just the **0.342 mm³** they share. Checking one parked position missed the collision.
-3. **Recessed.** Move the same board **10 mm** toward the center and build the orange hood around it. Now the LEDs sit closest to the front propeller sweeps. They clear by **3.06 mm**. The guards set the tightest rotor gap anywhere on the frame at **0.95 mm**.
+![The parked blade clears, the turned blade clips the face, and moving the board back clears the full turn.](../../assets/pip-clearance.svg)
 
-The drawing looks down at one corner. Left and right are as you face Pip. The last panel shades the space reserved for a full turn. All reported distances come from the 3D solids.
+1. At **18°**, the parked blade clears the first eye board position by **1.26 mm**.
+2. Turn the blade. At **23°** the gap drops below 0.50 mm. At **27°** you see the first collision in the one-degree samples. At **36°** the tip cuts **0.342 mm³** into the board.
+3. Choose **10 mm back**. The same board now clears the full front sweep by **3.06 mm**. Across the four propellers, the closest modeled obstacles are the guards at **0.95 mm**.
 
 ## Prepare the tools
 
-Use the [installed plugin root](../compatibility.md#install-from-the-command-line) for `PE_PLUGIN` and [prepare the CAD runtime](../assembly-designs.md#prepare-the-runtime-once) for `PE_RUNTIME`. This recipe uses the stock libraries and matching `pcbnew` Python in **KiCad 9.0.2 for macOS**. Adjust the application path if needed. The example creates its own KiCad settings in the project.
+Set `PE_PLUGIN` to the [installed plugin root](../compatibility.md#install-from-the-command-line) and prepare the [CAD runtime](../assembly-designs.md#prepare-the-runtime-once) at `PE_RUNTIME`. This walkthrough uses macOS, KiCad 9.0.2, its stock libraries and the matching Python. Adjust the application path if needed. Compiling firmware is an optional separate step.
 
 ```sh
 app=/Applications/KiCad/KiCad.app/Contents
@@ -54,51 +68,48 @@ export PE_KICAD_PYTHON="$app/Frameworks/Python.framework/Versions/Current/bin/py
 
 ## Build Pip
 
-Run these blocks in order in the same shell, outside the plugin. Use a new folder for each revision. Stop if a command fails.
+Run these blocks in order in a fresh workspace. Stop if a command fails. The supplied design includes the controller’s routing paths. The generator builds the editable schematic and board, applies those paths and reruns KiCad’s checks.
 
 ```sh
 mkdir pip && cd pip
-cp "$PE_PLUGIN"/references/pip/*.py .
-"$PE_RUNTIME/bin/python" -B eyes.py board
+cp "$PE_PLUGIN"/references/pip/*.py "$PE_PLUGIN"/references/pip/trace.template.html .
+cp "$PE_PLUGIN/references/pip/assembly.md" "$PE_PLUGIN/references/pip/bench.md" .
+cp -R "$PE_PLUGIN/references/pip/controller" .
+cp "$PE_PLUGIN/references/pip/index.template.html" index.html
+cp "$PE_PLUGIN/assets/pip.png" .
+"$PE_RUNTIME/bin/python" -B controller/build.py fc
+"$PE_RUNTIME/bin/python" -B controller/firmware/check.py fc/netlist.xml
 ```
 
-Open `board/project/eyes.kicad_pro` in KiCad. Compare the unwired symbols in `board/symbols` with the wired sheet under `board/wired/project`. On the PCB, the supply and return are in place in `board/rails`. The [circuit tools](../circuit-authoring.md) route the two remaining connections along the specified paths. Inspect `board/left` and `board/right` to see the open count go from two to one to zero.
-
-Check `board/release/manifest.json` for electrical, layout and schematic parity results. The release includes the populated STEP, BOM, placements, Gerbers and drills. The [airframe](airframe.py) uses the exported board. The build checks the STEP and BOM against that export. If you edit the KiCad project, [export it again](../board-design.md) before measuring the change.
+Open `fc/project/pip-fc.kicad_pro`, `fc/schematic.pdf` or `fc/trace.html`. The firmware check compares the target settings with the circuit and exported pins. It does not flash a device.
 
 ```sh
-"$PE_RUNTIME/bin/python" -B build.py board/release model
+"$PE_RUNTIME/bin/python" -B eyes.py board
+"$PE_RUNTIME/bin/python" -B build.py board/release fc/release model
 ```
 
-Open **`model/turn.html`** in a browser. Drag the slider from 18° to 36° or press **Turn the blade**. The build [measures the solids](motion.py) at each whole degree shown. At 23° the gap is already below the limit. At 27° the tip first overlaps the board among those samples. Choose **10 mm back** to compare against the continuous rotation envelope.
+Open **`index.html`** in a browser to tour the result. Its cover shows the reference render. The signal, blade and assembly views use your build.
 
-Follow **Explore the drone in 3D** to `model/viewer.html`. Choose **Eye board** to isolate the PCB, then **Exploded** to see how it seats inside the hood. The [build script](build.py) also writes the following files.
+Open `board/project/eyes.kicad_pro`. The eye exercise keeps the intermediate symbols, wiring, rails and routed branches. Compare `board/left` with `board/right` to see the last open connection close.
 
-| In `model/` | What to inspect |
+| Output | What to inspect |
 | --- | --- |
-| `checks/parked/fit.step` and `checks/turned/fit.step` | The same board and blade at two angles. Hide the board to see the tip. |
-| `checks/turned/interference.step` | Just the material shared by the blade and board at 36°. |
-| `checks/face-front_left/fit.step` | The relocated board and the full rotation envelope. |
-| `clearance.json`, `poses.json`, `checks/*/fit.json` | Both layouts, installed coordinates, input hashes, closest points and measured overlaps. Expect failures for the first layout. Check the final result separately. |
-| `assembly.step`, `assembly.glb`, `frame.stl`, `hood.stl` | Assembled solids, colored preview and the two printable meshes. |
-| `bom.xlsx` and `bom.csv` | Modeled parts and the fitted references from KiCad. Hardware selection is open. |
+| `fc/release` and `board/release` | Each contains KiCad checks, populated STEP, BOM, placements, Gerbers and drills. Review the stackups and assembly conventions before fabrication. |
+| `model/viewer.html`, `assembly.step` and `assembly.glb` | Installed parts, controller orientation and the eye wires. The GLB adds the smile and shows the 23 solder pads at their Gerber coordinates. |
+| `model/bom.xlsx` and `bom.csv` | Airframe hardware and fitted parts. **FC.U2** is the same sensor as U2 in KiCad. Confirm availability before ordering. |
+| `model/frame.stl`, `hood.stl` and `saddle.stl` | The three printable parts. See the [assembly order and tolerances](assembly.md). |
+| `model/mounts.json`, `poses.json` and `clearance.json` | Hole registration, insertion, board poses, input hashes and rotor results. The first layouts retain their failures. |
 
 ## What the measurements mean
 
-The [fit check](../fit.md#check-motion) encloses the modeled propeller in a cylinder of radius **15.50 mm** over its full height. Allow **0.20 mm** extra at the rim and at each end for play. Require **0.50 mm** clearance beyond that volume. These are design assumptions. A sweep overlap tells you where to look. The separate 36° check confirms contact with an actual modeled blade.
+The [fit check](../fit.md#check-motion) reserves a 15.50 mm radius over the modeled propeller height, plus 0.20 mm at the rim and each end for play. The 0.50 mm target applies outside that volume. The first blade study isolates the face and blade before the hood and guards are fitted. The final guards would also block that original face position.
 
-The first two views isolate the blade and board. The finished guards would also intersect the original board position. The final board clears the frame by **1.01 mm**. The build checks all four sweeps against the board, hood, frame and flight stack. It also checks the installed solids for overlapping material at rest. Intentional mounting contacts can touch.
+Both installed boards come from KiCad. The build checks their export hashes, derives the eye lead endpoints from copper, measures all four rotor envelopes and checks the installed solids for overlap. The straight entry check covers the populated controller against the bare frame. Purchased modules use simplified envelopes. Inspect the rest of the wiring, solder, real prop shape, print tolerances and assembly sequence on hardware.
 
-The board enters the hood from the rear and seats against a lip. Allow for bonding at its sides and at the two locating pins. KiCad exports a 1.51 mm substrate for the nominal 1.6 mm board. Check the actual thickness, LED seating height, leads, solder, attachment, print tolerances and blade flex on a prototype. The CAD omits wiring, adhesive and fasteners. Flight performance is untested.
+After an edit, [export the changed board again](../board-design.md), check any changed pins against the firmware and rebuild the model from matching releases in a new folder. Keep the originals for comparison.
 
-## Try a change
+## Try one more change
 
-In a copy of the design, change `FINAL_Y` in `airframe.py` from −7 to −8 mm to bring the eyes forward. From the directory containing the scripts, run `"$PE_RUNTIME/bin/python" -B build.py board/release model-forward`. Keep the original limits.
+In a copy, set `FINAL_Y` in `airframe.py` to −8 mm instead of −7. Run `build.py board/release fc/release model-forward` with the CAD Python. The front sweep still clears the LED by **2.64 mm**. Now check `checks/face-frame/fit.json`. The board-to-frame gap drops from **1.008 mm to 0.596 mm**. Which dimension would you check on the first print?
 
-The LED still clears the front sweep by **2.64 mm**. Look at `checks/face-frame/fit.json` next. The gap between the board and the frame drops from **1.008 mm to 0.596 mm**. That leaves less than a tenth of a millimeter above the requirement. Which position would you prototype?
-
-For your own product, use the same approach with a fan blade, hinge or sliding latch. Bring the populated model across from your board editor, try the motion that matters and repeat the check after the edit. See [working across tools](../tool-exchange.md).
-
-## Where Pip could go next
-
-This exercise covers CAD and PCB design. A future version could use supplier drawings to replace the motor and cell envelopes, track the matching board and frame revisions in PLM, and use a thrust stand dataset in a custom analysis script. Those measurements would make a useful starting point for a hover simulation and a bench comparison.
+For another product, try the same checks with a fan, hinge or removable board. The [tool guide](../tool-exchange.md) explains how to bring in your own geometry. For Pip, the next useful data are measured mass, thrust, current and voltage sag. Those measurements could support a later flight simulation.

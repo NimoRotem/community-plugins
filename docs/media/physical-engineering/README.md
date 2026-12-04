@@ -4,7 +4,7 @@
 
 [![Pip, a palm-sized quad with a smiling LED board](../../../plugins/physical-engineering/assets/pip.png)](../../physical-engineering-demo-runbook.md)
 
-[Run the live demo](../../physical-engineering-demo-runbook.md) or [build it yourself](../../../plugins/physical-engineering/references/pip/README.md). Route two LED eyes in KiCad. Turn the front left blade until it clips the board. Move the mount, check all four propellers and open the exploded assembly.
+[Run the live demo](../../physical-engineering-demo-runbook.md) or [build it yourself](../../../plugins/physical-engineering/references/pip/README.md). Trace a gyro reading into the F405, fit the board through the bottom of the airframe and turn a blade beside the LED face. Open the exploded assembly and follow each part back to its source.
 
 The [plugin guide](../../../plugins/physical-engineering/README.md) covers setup and the [exchange guide](../../../plugins/physical-engineering/references/tool-exchange.md) explains what you can bring from another editor.
 

@@ -163,17 +163,18 @@ Use $setup-autodesk-fusion to check the synthetic fixture and explain the availa
 Physical Engineering brings mechanical CAD and PCB design together. Use
 KiCad for native board work, or bring solid STEP exports from FreeCAD,
 Onshape, Altium Designer and other editors. [Build Pip](plugins/physical-engineering/references/pip/README.md),
-a little quadcopter whose LED face gets in the way of a propeller. Inspect
-the collision, move the board and check a full turn at all four motors.
+a palm-sized quadcopter. Trace a motor command on its flight controller,
+fit the populated board into the frame and check whether the propellers
+can turn without clipping the little board that lights its eyes.
 
 CAD setup downloads pinned dependencies and targets macOS arm64 with
 Python 3.14. Pip also needs KiCad 9.0.2. For CAD alone, try the
 [bundled enclosure](plugins/physical-engineering/README.md#first-measurement).
 
 ```text
-Use $engineer-subsystem to build the Pip example here. Show me the
-eye board in KiCad, the blade that hits it and the revised assembly.
-How much room is left for each propeller to turn?
+Use $engineer-subsystem to build Pip here. Show me the flight controller
+in KiCad, where it catches on the frame and how to install it. Then open
+the exploded view and let me turn a blade next to the eye board.
 ```
 
 ## Copy-paste Codex prompts

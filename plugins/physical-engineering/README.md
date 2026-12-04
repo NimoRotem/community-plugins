@@ -6,15 +6,17 @@ Design mechanical parts and circuit boards together in Codex. Start with a sketc
 
 ## Meet Pip
 
-Pip is a palm-sized quadcopter. Two amber LEDs tell you which way it’s facing. The smile is printed on the circuit board.
+Pip is a palm-sized quadcopter with two circuit boards. One gives it a smile and two amber eyes. The other reads a motion sensor and tells four motors how to keep it level.
 
-[![CAD render of Pip with mint propeller guards, an orange hood and a smiling LED board](assets/pip.png)](references/pip/README.md)
+[![CAD render of Pip with mint guards, an orange hood and a smiling eye board](assets/pip.png)](references/pip/README.md)
 
-There’s a catch. In the first layout, the front left propeller clears the board by **1.26 mm**. Turn it another **18°** and the blade clips the corner.
+[Build Pip in Codex](references/pip/README.md). Follow a gyro reading into the STM32F405 and trace a motor command across the four-layer KiCad board. Then try to install it. The screw holes line up perfectly, but the board catches on all four propeller guards.
 
-[![Three views of the front left propeller. The blade clears, then clips the board. Moving the board back 10 mm leaves 3.06 mm to the LEDs.](assets/pip-clearance.svg)](references/pip/README.md#watch-the-front-left-blade)
+[![A section through the CAD model shows why the flight controller goes in from below](assets/pip-entry.svg)](references/pip/assembly.md)
 
-[Build Pip in Codex](references/pip/README.md). Wire and route the eye board in KiCad. Bring that exact board into CAD, inspect the collision and move the mount back 10 mm. Use the offline slider to turn the blade yourself. Check all four propellers through a full turn, then open the exploded assembly. The model reserves space for a separate flight controller. Physical fit and flight remain untested.
+Fit the board from below, follow its power leads to the eyes and [turn the front propeller](references/pip/README.md#watch-the-front-left-blade). The first blade position clears. The next few degrees show why the face needs to move back.
+
+The example includes editable CAD, both KiCad projects, an exploded viewer, a parts workbook and a [Betaflight target](references/pip/controller/firmware/README.md). The [bench guide](references/pip/bench.md) covers the checks that still need hardware. Pip has yet to fly.
 
 ## What you can do today
 
@@ -40,9 +42,10 @@ The [Pip walkthrough](references/pip/README.md) uses the [CAD runtime](reference
 
 ```text
 Use $engineer-subsystem to build Pip from the bundled example.
-Show me the little PCB that makes the face. Can the front props turn
-without hitting it? Show the collision, the revised mount and the
-smallest gap. Open turn.html so I can try it, then the exploded view.
+Show me the flight controller in KiCad. Trace a gyro reading and a
+motor command. Can I get the populated board into the frame from
+above? Show me the interference, the fix and the exploded assembly.
+Then let me turn the front blade next to the little board with the eyes.
 ```
 
 ### First measurement

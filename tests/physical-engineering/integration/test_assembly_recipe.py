@@ -26,6 +26,12 @@ class EditableAssemblyTest(unittest.TestCase):
         validate(display, {'jaw'})
         camera = dict(yaw_deg=-90, elevation_deg=25, zoom=1.2)
         validate({**display, 'camera': camera}, {'jaw'})
+        detail = dict(label='Handle', camera=camera)
+        validate({**display, 'details': {'handle': detail}}, {'jaw', 'handle'})
+        for invalid in ({'absent': detail}, {'jaw': detail}, {'handle': {}},
+                        {'handle': dict(label='Handle', camera={})}, []):
+            with self.subTest(details=invalid), self.assertRaises(ValueError):
+                validate({**display, 'details': invalid}, {'jaw', 'handle'})
         for invalid in (None, {}, {'yaw_deg': float('nan')}, {'elevation_deg': 90},
                         {'elevation_deg': 0}, {'zoom': True}, {'zoom': 0}, {'zoom': 5}):
             value = {**camera, **invalid} if invalid else invalid

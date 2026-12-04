@@ -38,8 +38,26 @@ def rows(path):
         return list(csv.DictReader(stream))
 
 
+class FirmwarePins(unittest.TestCase):
+    def test_target_and_changed_motor_assignment(self):
+        # This check also runs without KiCad or the cross compiler.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = shutil.copytree(PLUGIN / "references/pip/controller", Path(tmp) / "controller")
+            command = [sys.executable, "-B", "firmware/check.py"]
+            subprocess.run(command, cwd=root, check=True, capture_output=True, timeout=30)
+            config = root / "firmware/config.h"
+            config.write_text(config.read_text().replace("MOTOR2_PIN PB7", "MOTOR2_PIN PB6"))
+            result = subprocess.run(
+                command, check=False, cwd=root, capture_output=True, text=True, timeout=30
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("MOTOR2_PIN", result.stderr)
+
+
 @unittest.skipUnless(
-    os.environ.get("PE_KICAD_CLI") and os.environ.get("PE_KICAD_PYTHON") and sys.platform == "darwin",
+    os.environ.get("PE_KICAD_CLI")
+    and os.environ.get("PE_KICAD_PYTHON")
+    and sys.platform == "darwin",
     "Requires the KiCad 9.0.2 macOS bundle",
 )
 class Pip(unittest.TestCase):
@@ -49,7 +67,9 @@ class Pip(unittest.TestCase):
             plugin = shutil.copytree(PLUGIN, root / "installed plugin")
             installed = {p: digest(p) for p in plugin.rglob("*") if p.is_file()}
             guide = (plugin / "references/pip/README.md").read_text(encoding="utf-8")
-            build = guide.split("## Build Pip\n", 1)[1].split("## What the measurements mean\n", 1)[0]
+            build = guide.split("## Build Pip\n", 1)[1].split("## What the measurements mean\n", 1)[
+                0
+            ]
             blocks = re.findall(r"^```sh\n(.*?)^```$", build, re.MULTILINE | re.DOTALL)
             self.assertTrue(blocks)
             env = {
@@ -64,33 +84,120 @@ class Pip(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 check=False,
-                timeout=600,
+                timeout=900,
             )
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertEqual({p: digest(p) for p in plugin.rglob("*") if p.is_file()}, installed)
 
             project = root / "pip"
             board, model = project / "board", project / "model"
+            for link in re.findall(r'(?:href|src)="([^"]+)"', (project / "index.html").read_text()):
+                self.assertTrue((project / link).is_file(), link)
             self.check_circuit(board)
+            self.check_controller(project, model)
             self.check_clearances(model, board / "release/board.step")
             self.check_models(model)
             self.check_viewer_and_parts(model)
             self.reject_missing_led(project)
-            # A stale table must fail before the build writes any new geometry.
-            with (board / "release/bom.csv").open("a") as stream:
-                stream.write("\n")
-            stale = subprocess.run(
-                [sys.executable, "-B", "build.py", "board/release", "stale"],
-                cwd=project,
-                env=env,
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=90,
-            )
-            self.assertNotEqual(stale.returncode, 0)
-            self.assertIn("bom.csv differs from the KiCad export", stale.stderr)
-            self.assertFalse((project / "stale").exists())
+            for folder, file in (
+                ("board", "bom.csv"),
+                ("fc", "placements.csv"),
+                ("fc", "gerbers/pip-fc-F_Cu.gbr"),
+                ("fc", "board.step"),
+            ):
+                with self.subTest(stale=file):
+                    target = project / folder / "release" / file
+                    original = target.read_bytes()
+                    target.write_bytes(original + b"\n")
+                    stale = subprocess.run(
+                        [sys.executable, "-B", "build.py", "board/release", "fc/release", "stale"],
+                        check=False,
+                        cwd=project,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=90,
+                    )
+                    target.write_bytes(original)
+                    self.assertNotEqual(stale.returncode, 0)
+                    self.assertIn(file + " differs from the KiCad export", stale.stderr)
+                    self.assertFalse((project / "stale").exists())
+
+    def check_controller(self, project, model):
+        fc = project / "fc"
+        release = fc / "release"
+        report = read(release / "manifest.json")
+        for name, checksum in report["source_sha256"].items():
+            self.assertEqual(digest(fc / "project" / name), checksum)
+        self.assertEqual(
+            report["checks"],
+            {
+                "erc": {"violations": 0},
+                "drc": {"violations": 0, "unconnected_items": 0, "schematic_parity": 0},
+            },
+        )
+        with ZipFile(release / "fabrication.zip") as fab:
+            self.assertIsNone(fab.testzip())
+            for layer in ("F", "In1", "In2", "B"):
+                self.assertTrue(any(p.endswith(f"-{layer}_Cu.gbr") for p in fab.namelist()))
+            self.assertTrue(any(p.endswith(".drl") for p in fab.namelist()))
+        interface = read(fc / "interface.json")
+        for name, checksum in interface["sha256"].items():
+            self.assertEqual(digest(fc / name), checksum)
+        nets = {pad["ref"]: pad["net"] for pad in interface["pads"]}
+        self.assertEqual(len(nets), 23)
+        self.assertEqual(len(rows(release / "bom.csv")), 36)
+        self.assertEqual([nets[f"TP{i}"] for i in range(1, 5)], [f"MOTOR{i}" for i in range(1, 5)])
+        self.assertEqual((nets["TP21"], nets["TP22"]), ("V3P3", "GND"))
+        page = (fc / "trace.html").read_text()
+        self.assertIn(digest(fc / "project/pip-fc.kicad_pcb"), page)
+        for net in ("SPI1_MISO", "IMU_INT1", "CRSF_RX", "MOTOR2"):
+            self.assertIn(f'class="track" data-net="{net}"><path', page)
+        self.assertTrue((fc / "schematic.pdf").read_bytes().startswith(b"%PDF"))
+        poses = read(model / "poses.json")
+        self.assertEqual(
+            poses["motors_from_above"],
+            {
+                "rear_left": {"number": 1, "spin": "CW"},
+                "front_left": {"number": 2, "spin": "CCW"},
+                "rear_right": {"number": 3, "spin": "CCW"},
+                "front_right": {"number": 4, "spin": "CW"},
+            },
+        )
+        self.assertEqual(poses["controller_rotation_deg"], [0, 0, 180])
+        original = bd.import_step(release / "board.step")
+        expected = (
+            bd.Pos(*poses["controller_mm"]) * bd.Rot(*poses["controller_rotation_deg"]) * original
+        )
+        installed = bd.import_step(model / "controller.step")
+        self.assertAlmostEqual(expected.volume, installed.volume, places=4)
+        np.testing.assert_allclose(verify.bounds(expected), verify.bounds(installed), atol=1e-5)
+        mounts = read(model / "mounts.json")
+        for mount in mounts["mounts"].values():
+            self.assertLess(mount["max_offset_mm"], 0.001)
+        collision = bd.import_step(model / "top-entry-interference.step")
+        self.assertEqual(len(collision.solids()), 4)
+        self.assertAlmostEqual(mounts["top_entry"]["volume_mm3"], collision.volume, places=5)
+        self.assertGreaterEqual(mounts["controller_entry_lower_bound_mm"], 0.8199)
+        self.assertAlmostEqual(mounts["controller_to_esc_mm"], 1.60, places=4)
+        self.assertGreater(mounts["eye_leads"]["package_gap_mm"], 0.25)
+        self.assertEqual(
+            read(model / "clearance.json")["mounts_sha256"], digest(model / "mounts.json")
+        )
+        # A valid KiCad netlist can still disagree with the compiled pin assignments.
+        xml = (fc / "netlist.xml").read_text()
+        changed = fc / "miswired.xml"
+        changed.write_text(xml.replace("SPI1_MISO", "WRONG_INPUT"))
+        check = subprocess.run(
+            [sys.executable, "-B", "controller/firmware/check.py", changed],
+            check=False,
+            cwd=project,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertNotEqual(check.returncode, 0)
+        self.assertIn("SPI1_MISO", check.stderr)
 
     def check_circuit(self, board):
         for ext in ("pro", "sch", "pcb"):
@@ -116,10 +223,13 @@ class Pip(unittest.TestCase):
         self.assertEqual(manifest["status"], "pass")
         self.assertEqual(manifest["checks"]["erc"]["violations"], 0)
         self.assertEqual(
-            manifest["checks"]["drc"], {"violations": 0, "unconnected_items": 0, "schematic_parity": 0}
+            manifest["checks"]["drc"],
+            {"violations": 0, "unconnected_items": 0, "schematic_parity": 0},
         )
         for name, key in (("bom.csv", "Reference"), ("placements.csv", "Ref")):
-            self.assertCountEqual([row[key] for row in rows(release / name)], ["D1", "D2", "R1", "R2"])
+            self.assertCountEqual(
+                [row[key] for row in rows(release / name)], ["D1", "D2", "R1", "R2"]
+            )
         with ZipFile(release / "fabrication.zip") as plots:
             self.assertIsNone(plots.testzip())
             for suffix in (".drl", ".gbr"):
@@ -128,8 +238,10 @@ class Pip(unittest.TestCase):
     def check_clearances(self, model, board):
         report = read(model / "clearance.json")
         self.assertEqual(report["final_clearance"], "pass")
-        self.assertEqual(report["board_sha256"], digest(board))
-        self.assertEqual(report["export_manifest_sha256"], digest(board.parent / "manifest.json"))
+        for key, folder in (("eyes", board.parent), ("controller", model.parent / "fc/release")):
+            revision = report["boards"][key]
+            self.assertEqual(revision["board_sha256"], digest(folder / "board.step"))
+            self.assertEqual(revision["manifest_sha256"], digest(folder / "manifest.json"))
         self.assertEqual(report["assembly_sha256"], digest(model / "assembly.step"))
         poses = read(model / "poses.json")
         # Check both placements against the populated KiCad export in its own coordinate system.
@@ -164,7 +276,9 @@ class Pip(unittest.TestCase):
         self.assertAlmostEqual(parked["summary"]["measured_mm"], 1.26162, places=4)
         collision = bd.import_step(model / "checks/turned/interference.step")
         self.assertAlmostEqual(collision.volume, 0.342086, places=5)
-        self.assertAlmostEqual(turned["summary"]["pairwise_overlap_mm3"], collision.volume, places=5)
+        self.assertAlmostEqual(
+            turned["summary"]["pairwise_overlap_mm3"], collision.volume, places=5
+        )
         fit("face-first-frame", False)
         self.assertAlmostEqual(fit("face-frame", True)["summary"]["measured_mm"], 1.00806, places=4)
         for part in ("face-first", "face", "hood", "frame", "flight-stack"):
@@ -190,13 +304,19 @@ class Pip(unittest.TestCase):
                 np.testing.assert_allclose(
                     preview.pop(key[1:]), verify.bounds(part), atol=0.15, err_msg=str(key)
                 )
-        # The front silkscreen follows the board in the exploded view. It has no STEP solid.
+        # The preview adds solder lands and the smile. Check the lands against the
+        # KiCad pad report independently of the Gerbers that drew them.
+        for pad in read(model.parent / "fc/interface.json")["pads"]:
+            bounds = preview.pop(("flight_controller", pad["ref"] + "_copper"))
+            np.testing.assert_allclose(
+                np.mean(bounds, axis=0)[:2], [-pad["x_mm"], -pad["y_mm"]], atol=0.001
+            )
         self.assertEqual(set(preview), {("eyes", "smile_silkscreen")})
 
         def check(name, passed, actual, expected):
             self.assertTrue(passed, (name, actual, expected))
 
-        for part in ("frame", "hood"):
+        for part in ("frame", "hood", "saddle"):
             verify.check_print(model / f"{part}.stl", bd.import_step(model / f"{part}.step"), check)
 
     def check_viewer_and_parts(self, model):
@@ -218,6 +338,7 @@ class Pip(unittest.TestCase):
         html = (model / "viewer.html").read_text(encoding="utf-8")
         asset, _ = json.JSONDecoder().raw_decode(html.split("const asset = ", 1)[1])
         self.assertEqual(asset["focus"], "eyes")
+        self.assertEqual(asset["views"]["detail0"]["group"], "flight_controller")
         camera = read(model / "checks/assembly.json")["display"]["camera"]
         self.assertAlmostEqual(asset["camera"]["yaw"], math.radians(camera["yaw_deg"]))
         self.assertAlmostEqual(asset["camera"]["pitch"], math.radians(camera["elevation_deg"]))
@@ -228,8 +349,20 @@ class Pip(unittest.TestCase):
         for ref in ("M", "P"):
             self.assertEqual(parts[ref]["Qty"], "4")
         for ref, value in (("D1", "Amber"), ("D2", "Amber"), ("R1", "680R"), ("R2", "680R")):
-            self.assertEqual(parts[ref]["Part"], value)
-            self.assertEqual(parts[ref]["Source"], "face.step")
+            self.assertEqual(parts["EYE." + ref]["Part"], value)
+        self.assertIn("STM32F405RGT6", parts["FC.U1"]["Specification"])
+        self.assertIn("ICM-42688-P", parts["FC.U2"]["Specification"])
+        self.assertIn("0702SE II", parts["M"]["Part"])
+        self.assertIn("Teeny1S", parts["ESC"]["Part"])
+        for prefix, directory in (("FC", "fc"), ("EYE", "board")):
+            fitted = rows(model.parent / directory / "release/bom.csv")
+            self.assertCountEqual(
+                [key for key in parts if key.startswith(prefix + ".")],
+                [prefix + "." + r["Reference"] for r in fitted],
+            )
+            for item in fitted:
+                self.assertTrue(item["MPN"])
+                self.assertIn(item["MPN"], parts[prefix + "." + item["Reference"]]["Specification"])
         with ZipFile(model / "bom.xlsx") as book:
             self.assertIsNone(book.testzip())
             self.assertIn("xl/worksheets/sheet2.xml", book.namelist())
@@ -241,7 +374,14 @@ class Pip(unittest.TestCase):
         partial = bd.Compound(children=[p for p in board.children if p is not missing])
         self.assertTrue(bd.export_step(partial, project / "partial.step"))
         result = subprocess.run(
-            [sys.executable, "-B", "airframe.py", "partial.step", "incomplete"],
+            [
+                sys.executable,
+                "-B",
+                "airframe.py",
+                "partial.step",
+                "incomplete",
+                "fc/release/board.step",
+            ],
             cwd=project,
             capture_output=True,
             text=True,

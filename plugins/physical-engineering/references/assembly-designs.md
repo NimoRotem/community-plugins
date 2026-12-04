@@ -32,6 +32,8 @@ Use a new or empty output directory for each build. Open **viewer.html** for the
 
 To open on the working face of a design, set `display.camera` in `assembly.json`. For example, [Pip](pip/README.md) faces −Y in CAD. Use `{"yaw_deg": 16, "elevation_deg": 19, "zoom": 1.45}` to see its eyes. In the viewer a zero yaw looks from GLB +Z, and positive yaw moves toward +X. Elevation must be above 0° and below 90°. The still uses the same direction and frames the whole model. Zoom scales the assembly and underside views and must be positive and at most 4.
 
+For a second close-up, add `"details": {"controller": {"label": "Controller", "camera": {"yaw_deg": 180, "elevation_deg": 72, "zoom": 1.2}}}` to `display`. Each key names another top-level GLB group. The viewer centers the selected group and hides the rest. Omit its camera to inherit the assembly direction and fit the group to the view.
+
 To adapt an existing example, run this in a fresh workspace. `assembly-init` copies the entire recipe. Omitting `--from` selects the sensor enclosure. Use `--from whoop-65` for the reference aircraft.
 
 ```sh

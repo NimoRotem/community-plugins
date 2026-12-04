@@ -21,14 +21,24 @@ def validate_display(display, names):
             raise ValueError(f"Assembly display needs a nonempty {field}")
     if display["focus"] not in names:
         raise ValueError(f"Display focus group is absent from the GLB: {display['focus']}")
+    details = display.get("details", {})
+    if not isinstance(details, dict):
+        raise ValueError("Display details must map group names to views")
+    for name, detail in details.items():
+        if (name not in names or name == display["focus"] or not isinstance(detail, dict)
+                or set(detail) - {"label", "camera"} or not isinstance(detail.get("label"), str)
+                or not detail["label"].strip()):
+            raise ValueError("Display details must label other top-level GLB groups")
     offsets = display.get("explode")
     if not isinstance(offsets, dict) or set(offsets) - names:
         raise ValueError("Display explode must map GLB group names to vertical offsets")
     for value in offsets.values():
         if type(value) not in (int, float) or not math.isfinite(value):
             raise ValueError("Display explode offsets must be finite numbers")
-    if "camera" in display:
-        camera = display["camera"]
+    for view in (display, *details.values()):
+        if "camera" not in view:
+            continue
+        camera = view["camera"]
         if (not isinstance(camera, dict) or set(camera) != {"yaw_deg", "elevation_deg", "zoom"}
                 or any(type(v) not in (int, float) or not math.isfinite(v) for v in camera.values())
                 or not 0 < camera["elevation_deg"] < 90 or not 0 < camera["zoom"] <= 4):
@@ -92,6 +102,14 @@ def build(output, recipe):
         "vertices": base64.b64encode(packed.tobytes()).decode(),
         "indices": base64.b64encode(np.concatenate(indices).astype("<u4").tobytes()).decode(),
     }
+    for index, (name, detail) in enumerate(display.get("details", {}).items()):
+        view = framing(*bounds[name])
+        view.update(group=name, label=detail["label"])
+        if "camera" in detail:
+            cam = detail["camera"]
+            view.update(yaw=math.radians(cam["yaw_deg"]), pitch=math.radians(cam["elevation_deg"]))
+            view["zoom"] *= cam["zoom"]
+        assets["views"][f"detail{index}"] = view
     eye = None
     if camera:
         yaw, pitch = map(math.radians, (camera["yaw_deg"], camera["elevation_deg"]))

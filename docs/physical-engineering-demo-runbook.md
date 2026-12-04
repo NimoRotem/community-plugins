@@ -1,80 +1,77 @@
-# Give Pip a face
+# How Pip catches a roll
 
 [![Pip, a 65 mm quad with an amber LED face](../plugins/physical-engineering/assets/pip.png)](../plugins/physical-engineering/references/pip/README.md)
 
-**Can the propeller take a bite out of Pip’s face?** Let people see the parked blade and make a call before you turn it.
+**Give the audience one motor to follow.** From above with the nose pointing away, motor 2 is front right. Turn Pip around to see the smile and that same motor is on your left.
 
-Use the [Pip walkthrough](../plugins/physical-engineering/references/pip/README.md) for setup and exact commands. Install the revision you plan to show. Check the CAD runtime, KiCad 9.0.2 for macOS and its stock libraries before presenting. Start in a fresh folder. Keep a second, completed build handy for opening large models.
+Use the [Pip walkthrough](../plugins/physical-engineering/references/pip/README.md) for setup and commands. Start in an empty folder with the CAD runtime and KiCad 9.0.2 ready. Keep a completed build open for the slower CAD checks. The prompts rebuild the editable example. The firmware build is optional and separate.
 
-## 1. Give the quad a front
+## 1. Follow a correction
 
-> It’s surprisingly hard to tell which way a tiny quad is pointing. Let’s give it a face. Two amber LEDs for the eyes. We get the smile for free on the silkscreen.
-
-```text
-Use $engineer-subsystem. Copy the editable Pip example from references/pip
-into this folder. Run just the KiCad stage. Show me the wired schematic,
-the layout before and after routing the LED connections, and the checks
-on the exported board. Stop before showing the frame.
-```
-
-Open `pip/board/project/eyes.kicad_pro`. Trace one branch from the 3.3 V pad through R1 and D1 to return. R2 limits the other eye independently. Show the smile on the front silk layer. The board handles the lights. A separate controller would fly the quad.
-
-## 2. Freeze the propeller
+> I’m holding the sticks still and Pip starts rolling right. Which motor needs more thrust? Let’s follow one signal all the way out to the front-right prop.
 
 ```text
-Build the Pip model with the populated STEP from that release. Open
-model/turn.html at the starting angle. Tell me the gap between the
-blade tip and the board at this angle. Hold the rest.
+Use $engineer-subsystem. Copy the Pip example from references/pip into
+this workspace. Build just the flight controller in fc and check its
+firmware pin map against the KiCad netlist. Show me the schematic,
+then open fc/trace.html. Start on the gyro.
 ```
 
-> That’s 1.26 millimeters of daylight. We only asked for half a millimeter. Would you sign off on that?
+Choose **Zoom to signal**. U2 measures rotation. Its interrupt tells the F405 a sample is ready. Follow the data line into PA6. Switch to **Radio** to see where the pilot’s command comes in. Then choose **Motors** and follow PB7 to **TP2**. Open the same net in `fc/project/pip-fc.kicad_pcb`.
 
-This view isolates the front left propeller and board during layout. The first position predates the hood and guards.
+> To stop that roll, we want more thrust on the right relative to the left. This tiny trace carries a digital command. The separate speed controller underneath handles the battery current.
 
-## 3. Turn the blade
-
-Drag the slider slowly. Pause at **23°**. The board is still clear, but the gap has fallen below the limit. At **27°** you can see the first overlap in the one-degree samples. Continue to **36°**.
+## 2. Get the board into the frame
 
 ```text
-Show the same pair with the blade turned 18 degrees farther.
-Open the shared material by itself. Which part did the tip catch?
+Build the eye board and the assembly using both populated KiCad exports.
+Show me the controller mounting holes. Try straight down through the
+bare frame. Open the interference by itself. How do we get the board in?
 ```
 
-Open `model/checks/turned/fit.step`, then fit `interference.step` from the same directory to the window. That little sliver is **0.342 mm³**. The tip clips the board edge. No animation or flight model is needed to find it.
+![The guards block installation from above](../plugins/physical-engineering/assets/pip-entry.svg)
 
-![Three plan views of the measured collision and the fix](../plugins/physical-engineering/assets/pip-clearance.svg)
+Open `model/top-entry.step` and `model/top-entry-interference.step`. All four holes line up. All four corners catch. In `model/viewer.html` choose **Exploded**, then **Flight controller**.
 
-## 4. Keep the circuit and fix the mount
+> We can leave the copper alone. Take the saddle off, lift the board in from underneath, then bolt the stack together. Even the boxes around the components clear the frame by 0.82 millimeters on the way up.
+
+The straight approach check covers the bare frame. The [assembly notes](../plugins/physical-engineering/references/pip/assembly.md) show where to run leads before closing the stack.
+
+## 3. Turn the same propeller
 
 ```text
-Show how the revised hood holds the same PCB 10 mm farther back.
-Open the full-turn check for the front left prop. Compare all four
-rotors and tell me which part is now closest. Open model/viewer.html.
+Follow the two eye leads from the controller to the smile. Open
+model/turn.html at the first layout. Leave the blade parked for me.
 ```
 
-Choose **10 mm back** in the browser. Show `model/checks/face-front_left/fit.step` if someone wants the solid geometry. The cylinder reserves room for every blade angle plus 0.20 mm at the rim and each end. The LED is now **3.06 mm** away. Across the whole quad, the closest gap is **0.95 mm** at the guards. The target stays **0.50 mm** throughout.
+> Those two wires come from the pads we just saw. They light the eyes so you can tell which way Pip is pointing. Remember motor two? It’s right next to this board. We’ve got 1.26 millimeters to spare. Would you sign off?
 
-Follow **Explore the drone in 3D**. In the viewer, choose **Eye board**, **Exploded**, then **Assembly**. Finish on the face. Open **Parts list** if someone wants to trace D1 back to KiCad.
+Drag the slider. At **23°**, the gap drops below the half-millimeter target. At **27°**, you see the first overlap in the one-degree samples. At **36°**, the blade cuts into the corner. The little sliver in `model/checks/turned/interference.step` measures **0.342 mm³**.
 
-> Same board. Same motor spacing. We moved the mount ten millimeters and caught a blade strike before printing the frame.
+Choose **10 mm back**. The revised mount puts the LED **3.06 mm** outside the full sweep, including the assumed play. The guards now set the tightest rotor gap at **0.95 mm**.
 
-The design files include the KiCad project, board fabrication exports, frame and hood meshes, editable CAD and clearance measurements. A physical prototype still needs hardware selection, wiring, retention and deflection checks.
-
-## Optional audience challenge
-
-Give Codex a fresh dimension after the walkthrough. Try this one first so you know which second gap to look for.
+## 4. Put Pip back together
 
 ```text
-In a copy of the CAD source, bring the board 1 mm forward from the
-revised position. Reuse the KiCad export. Rebuild in model-forward.
-How much room is left between the board and the propeller sweep?
-What about the board and the frame? Keep the 0.50 mm limit.
+Find the gyro in the parts workbook and the matching chip in the
+schematic. Show me the firmware pin check and what still needs a bench.
+Finish on the assembled drone in model/viewer.html.
 ```
 
-The blade still has **2.64 mm** to spare. The board now sits just **0.596 mm** from the frame. Ask which dimension the audience would measure on the first print.
+Open **Parts list**. On **Board components**, find **FC.U2**. It’s the ICM-42688-P we started with. In **Assembly**, orbit back to the face.
 
-## Extend the demo later
+> We’ve got the frame, two routed boards, the motor mapping and the parts to build it. We caught two problems just by asking what has to move. Next I want the props off, a scope on motor two, and the drone in my hand. When I roll it right, does the controller ask for the correction we expected?
 
-Keep Pip as a common example as more tools become available. Start with supplier drawings and motor test data. Track the exact board, frame and cell revisions in PLM. Use a custom calculation to estimate hover current, then compare a simulation with bench measurements. Today’s walkthrough ends at the CAD and PCB checks.
+See the [firmware instructions](../plugins/physical-engineering/references/pip/controller/firmware/README.md) and [bench plan](../plugins/physical-engineering/references/pip/bench.md). The walkthrough demonstrates geometry and circuit design. Physical assembly, powered control and flight remain untested.
 
-For a CAD-only session, use the [plant monitor enclosure](physical-engineering-enclosure-runbook.md). For work in other editors, see the [tool guide](../plugins/physical-engineering/references/tool-exchange.md).
+## Optional live change
+
+```text
+In a fresh revision bring the eyes forward 1 mm. Keep both KiCad boards,
+motor spacing and the 0.50 mm rotor target fixed. Rerun the checks.
+How much room is left at the propeller and at the frame?
+```
+
+Expect **2.64 mm** to the sweep and **0.596 mm** to the frame. Ask which gap people would measure first on the print.
+
+For a CAD-only session, use the [plant monitor enclosure](physical-engineering-enclosure-runbook.md). For another editor, see the [tool guide](../plugins/physical-engineering/references/tool-exchange.md).

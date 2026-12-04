@@ -57,6 +57,23 @@ def uid(label):
 
 def symbol(ref):
     name, value, footprint, (x, y, angle), _ = PARTS[ref]
+    fields = ""
+    if ref != "J1":
+        manufacturer, mpn, source = (
+            (
+                "Kingbright",
+                "WP710A10LYD",
+                "https://www.kingbrightusa.com/images/catalog/SPEC/WP710A10LYD.pdf",
+            )
+            if ref.startswith("D")
+            else (
+                "Yageo",
+                "RC0603FR-07680RL",
+                "https://www.yageo.com/en/Product/Index/rchip/generalpurpose",
+            )
+        )
+        for key, data in (("Manufacturer", manufacturer), ("MPN", mpn), ("Datasheet", source)):
+            fields += f'(property "{key}" "{data}" (at {x} {y} 0) (effects (font (size 1 1)) (hide yes)))\n'
     justify = "right" if angle == 90 else "left"
     # J1 consists of plated holes in the board. There is no connector to buy.
     return f'''(symbol (lib_id "{name}") (at {x} {y} {angle}) (unit 1)
@@ -67,6 +84,7 @@ def symbol(ref):
         (effects (font (size 1.27 1.27)) (justify {justify})))
       (property "Footprint" "{footprint}" (at {x} {y} 0)
         (effects (font (size 1.27 1.27)) (hide yes)))
+      {fields}
       (pin "1" (uuid "{uid(ref + ".1")}")) (pin "2" (uuid "{uid(ref + ".2")}"))
       (instances (project "eyes" (path "/{uid("root")}" (reference "{ref}") (unit 1)))))'''
 

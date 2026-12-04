@@ -83,4 +83,4 @@ export can still omit a package model or leave its part number blank.
    and `boards/control/export/manifest.json` in the [purchasing breakdown](procurement.md#bind-a-request-to-a-saved-kicad-export).
    Keep supplier annotations outside the original export.
 
-[Build Pip’s LED board](pip/README.md). Open its KiCad layout, follow the populated STEP into the airframe and measure clearance through a full propeller turn.
+[Build Pip’s two boards](pip/README.md). Trace the gyro connection on the routed controller, check its pin map against firmware and bring both populated boards into CAD. Check the insertion path and a full propeller turn.
