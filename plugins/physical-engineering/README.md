@@ -6,7 +6,7 @@ Design mechanical parts and circuit boards together in Codex. Start with a sketc
 
 ## Meet Pip
 
-Pip is a palm-sized quadcopter with two circuit boards. One gives it a smile and two amber eyes. The other reads a motion sensor and tells four motors how to keep it level.
+Pip is a palm-sized quadcopter with two circuit boards. One gives it a smile and two LED eyes. The other reads a motion sensor and tells four motors how to keep it level.
 
 [![CAD render of Pip with mint guards, an orange hood and a smiling eye board](assets/pip.png)](references/pip/README.md)
 

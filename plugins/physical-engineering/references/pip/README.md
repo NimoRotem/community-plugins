@@ -96,7 +96,7 @@ Open `board/project/eyes.kicad_pro`. The eye exercise keeps the intermediate sym
 | --- | --- |
 | `fc/release` and `board/release` | Each contains KiCad checks, populated STEP, BOM, placements, Gerbers and drills. Review the stackups and assembly conventions before fabrication. |
 | `model/viewer.html`, `assembly.step` and `assembly.glb` | Installed parts, controller orientation and the eye wires. The GLB adds the smile and shows the 23 solder pads at their Gerber coordinates. |
-| `model/bom.xlsx` and `bom.csv` | Airframe hardware and fitted parts. **FC.U2** is the same sensor as U2 in KiCad. Confirm availability before ordering. |
+| `model/bom.xlsx` and `bom.csv` | The first sheet lists the aircraft hardware. The second explains each fitted part and gives its manufacturer number. Find **FC.U2** for the gyro or **FC.R8** for the resistor that holds motor two’s signal low during reset. Confirm availability before ordering. |
 | `model/frame.stl`, `hood.stl` and `saddle.stl` | The three printable parts. See the [assembly order and tolerances](assembly.md). |
 | `model/mounts.json`, `poses.json` and `clearance.json` | Hole registration, insertion, board poses, input hashes and rotor results. The first layouts retain their failures. |
 

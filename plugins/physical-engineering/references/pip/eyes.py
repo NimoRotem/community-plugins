@@ -1,4 +1,4 @@
-"""Build Pip's two amber eyes in a fresh directory with KiCad 9.0.2 for macOS."""
+"""Build Pip's two LED eyes in a fresh directory with KiCad 9.0.2 for macOS."""
 
 import argparse
 import json
@@ -23,8 +23,8 @@ PARTS = {
     "J1": ("Connector_Generic:Conn_01x02", "3.3 V leads", PADS, (142.24, 63.5, 0), (8.73, 7.2, 0)),
     "R1": ("Device:R", "680R", RESISTOR, (99.06, 67.31, 0), (5, 8, 180)),
     "R2": ("Device:R", "680R", RESISTOR, (119.38, 67.31, 0), (15, 8, 0)),
-    "D1": ("Device:LED", "Amber", LED, (99.06, 81.28, 90), (3.73, 5, 0)),
-    "D2": ("Device:LED", "Amber", LED, (119.38, 81.28, 90), (16.27, 5, 180)),
+    "D1": ("Device:LED", "Yellow", LED, (99.06, 81.28, 90), (3.73, 5, 0)),
+    "D2": ("Device:LED", "Yellow", LED, (119.38, 81.28, 90), (16.27, 5, 180)),
 }
 # Each net lists all pins, followed by one or more wire paths on the sheet.
 SIGNALS = {
@@ -102,7 +102,7 @@ def sheet():
     (root / "eyes.kicad_sch").write_text(
         f'''(kicad_sch
       (version 20250114) (generator "pip") (uuid "{uid("root")}") (paper "A4")
-      (title_block (title "Pip | Two amber eyes") (rev "A")
+      (title_block (title "Pip | Two LED eyes") (rev "A")
         (comment 1 "Regulated 3.3 V on J1 pin 1. Return on pin 2."))
       (lib_symbols {libraries})
       {symbols}

@@ -1,6 +1,6 @@
 # How Pip catches a roll
 
-[![Pip, a 65 mm quad with an amber LED face](../plugins/physical-engineering/assets/pip.png)](../plugins/physical-engineering/references/pip/README.md)
+[![Pip, a 65 mm quad with a smiling LED face](../plugins/physical-engineering/assets/pip.png)](../plugins/physical-engineering/references/pip/README.md)
 
 **Give the audience one motor to follow.** From above with the nose pointing away, motor 2 is front right. Turn Pip around to see the smile and that same motor is on your left.
 

@@ -348,8 +348,11 @@ class Pip(unittest.TestCase):
         parts = {row["ID"]: row for row in rows(model / "bom.csv")}
         for ref in ("M", "P"):
             self.assertEqual(parts[ref]["Qty"], "4")
-        for ref, value in (("D1", "Amber"), ("D2", "Amber"), ("R1", "680R"), ("R2", "680R")):
-            self.assertEqual(parts["EYE." + ref]["Part"], value)
+        for i, side in enumerate(("Left", "Right"), 1):
+            self.assertEqual(parts[f"EYE.D{i}"]["Part"], f"{side} eye LED (Yellow)")
+            self.assertEqual(parts[f"EYE.R{i}"]["Part"], f"{side} LED current limit (680R)")
+        self.assertEqual(parts["FC.U2"]["Part"], "Gyroscope and accelerometer")
+        self.assertEqual(parts["FC.R8"]["Part"], "Motor 2 signal pull-down (100k)")
         self.assertIn("STM32F405RGT6", parts["FC.U1"]["Specification"])
         self.assertIn("ICM-42688-P", parts["FC.U2"]["Specification"])
         self.assertIn("0702SE II", parts["M"]["Part"])

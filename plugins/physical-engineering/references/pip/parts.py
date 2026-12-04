@@ -209,6 +209,50 @@ def rows(path):
         return list(csv.DictReader(stream))
 
 
+# Roles describe this revision. Keep values, packages and order codes tied to
+# the two KiCad exports, including when both boards use the same reference.
+ROLES = {
+    "FC": {
+        "U1": "Flight processor",
+        "U2": "Gyroscope and accelerometer",
+        "U3": "3.3 V regulator",
+        "U4": "Battery sense switch",
+        "Y1": "Processor crystal",
+        "R1": "Reset pull-up",
+        "R2": "BOOT0 pull-down",
+        "R3": "BOOT1 pull-down",
+        "R4": "Gyro chip select pull-up",
+        "R5": "Battery divider, upper leg",
+        "R6": "Battery divider, lower leg",
+        **{f"R{i + 6}": f"Motor {i} signal pull-down" for i in range(1, 5)},
+        **{f"C{i}": "Processor supply bypass" for i in range(1, 5)},
+        "C5": "Analog supply bypass",
+        "C6": "Processor bulk capacitor",
+        "C7": "Core regulator VCAP1",
+        "C8": "Core regulator VCAP2",
+        "C9": "Gyro I/O supply bypass",
+        "C10": "Gyro supply bypass",
+        "C11": "Gyro bulk capacitor",
+        "C12": "5 V input bypass",
+        "C13": "3.3 V output bypass",
+        "C14": "Crystal input load",
+        "C15": "Crystal output load",
+        "C16": "Reset filter",
+        "C17": "Analog supply bypass",
+        "C18": "Backup pin bypass",
+        "C19": "Battery reading filter",
+        "C20": "Sense switch input bypass",
+        "C21": "Sense switch output bypass",
+    },
+    "EYE": {
+        "D1": "Left eye LED",
+        "D2": "Right eye LED",
+        "R1": "Left LED current limit",
+        "R2": "Right LED current limit",
+    },
+}
+
+
 def components(release, prefix, name):
     fitted = rows(release / "bom.csv")
     placements = rows(release / "placements.csv")
@@ -233,12 +277,18 @@ def components(release, prefix, name):
             raise ValueError(f"{name} placement disagrees with the BOM at {ref}")
         if not row["MPN"] or not row["Manufacturer"]:
             raise ValueError(f"Missing part number or manufacturer for {name} {ref}")
-        spec = f"{row['Manufacturer']} · {row['MPN']} · {footprint}"
+        role = ROLES[prefix].get(ref)
+        if not role:
+            raise ValueError(f"Describe the function of {prefix}.{ref} in the parts list")
+        value = row["Value"]
+        part = role if value == row["MPN"] else f"{role} ({value})"
+        details = [row["Manufacturer"], row["MPN"], footprint]
+        spec = " · ".join(dict.fromkeys(details))
         yield (
             prefix + "." + ref,
             SCOPES[1],
             name,
-            row["Value"],
+            part,
             1,
             "each",
             "Fit",
