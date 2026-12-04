@@ -14,7 +14,7 @@ There’s a catch. In the first layout, the front left propeller clears the boar
 
 [![Three views of the front left propeller. The blade clears, then clips the board. Moving the board back 10 mm leaves 3.06 mm to the LEDs.](assets/pip-clearance.svg)](references/pip/README.md#watch-the-front-left-blade)
 
-[Build Pip in Codex](references/pip/README.md). Wire and route the eye board in KiCad. Bring that exact board into CAD, inspect the collision and move the mount back 10 mm. Check all four propellers through a full turn, then open the exploded assembly. The model reserves space for a separate flight controller. Physical fit and flight remain untested.
+[Build Pip in Codex](references/pip/README.md). Wire and route the eye board in KiCad. Bring that exact board into CAD, inspect the collision and move the mount back 10 mm. Use the offline slider to turn the blade yourself. Check all four propellers through a full turn, then open the exploded assembly. The model reserves space for a separate flight controller. Physical fit and flight remain untested.
 
 ## What you can do today
 
@@ -42,7 +42,7 @@ The [Pip walkthrough](references/pip/README.md) uses the [CAD runtime](reference
 Use $engineer-subsystem to build Pip from the bundled example.
 Show me the little PCB that makes the face. Can the front props turn
 without hitting it? Show the collision, the revised mount and the
-smallest gap. Open the exploded assembly so I can see how it fits.
+smallest gap. Open turn.html so I can try it, then the exploded view.
 ```
 
 ### First measurement

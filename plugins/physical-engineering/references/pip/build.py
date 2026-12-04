@@ -17,6 +17,7 @@ SCRIPTS = Path(os.environ.get("PE_PLUGIN", HERE.parents[1])).resolve() / "script
 sys.path[:0] = [str(HERE), str(SCRIPTS)]
 import airframe
 import assembly_fit as fit
+import motion
 from assembly_catalog import build as catalog
 from engineering import digest
 
@@ -241,9 +242,10 @@ def build(release, out):
     subprocess.run(
         [sys.executable, "-B", SCRIPTS / "assembly_display/build.py", out, out / "checks"], check=True
     )
+    motion.build(out, SCRIPTS.parent / "references/pip/turn.template.html")
     if not passed:
         raise SystemExit("Final rotor clearance failed. Inspect clearance.json and revise the design.")
-    print(f"Final rotor clearances passed. Open {out / 'viewer.html'}")
+    print(f"Final clearances passed. Turn the blade in {out / 'turn.html'} or open {out / 'viewer.html'}")
 
 
 if __name__ == "__main__":

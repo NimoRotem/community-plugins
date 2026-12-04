@@ -69,6 +69,7 @@ try {
     "scripts/board.py", "scripts/circuit.py", "scripts/assembly_fit.py", "scripts/exchange.py",
     "references/tool-exchange.md", "references/imported-assembly.md", "references/step-examples.md",
     "references/pip/README.md", "references/pip/eyes.py", "references/pip/airframe.py", "references/pip/build.py",
+    "references/pip/motion.py", "references/pip/turn.template.html",
     "assets/pip.png", "assets/pip-board.png", "assets/pip-clearance.svg",
     "references/indicator-enclosure.md", "assets/connector-access.svg",
     "references/product-workflow.md", "references/board-design.md", "references/circuit-authoring.md",

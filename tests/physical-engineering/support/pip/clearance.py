@@ -9,25 +9,10 @@ import sys
 from pathlib import Path
 
 import build123d as bd
-from shapely import Polygon, union_all
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "plugins/physical-engineering/scripts"))
-from assembly_fit import placed_leaves
-
-
-def outline(part, color, edge="none", width=0):
-    vertices, faces = part.tessellate(0.01, 0.10)
-    xy = [(v.X, -v.Y) for v in vertices]
-    triangles = [Polygon([xy[i] for i in face]) for face in faces]
-    # Close sub-pixel seams between tessellated faces before tracing their outlines.
-    shadow = union_all([t for t in triangles if t.area], grid_size=0.001)
-    shadow = shadow.buffer(0.006).buffer(-0.006).simplify(0.012)
-    paths = []
-    for poly in getattr(shadow, "geoms", [shadow]):
-        for ring in (poly.exterior, *poly.interiors):
-            if Polygon(ring).area > 0.001:
-                paths.append("M" + " ".join(f"{x:.3f},{y:.3f}" for x, y in ring.coords) + "Z")
-    return f'<path fill="{color}" stroke="{edge}" stroke-width="{width}" d="{"".join(paths)}"/>'
+plugin = Path(__file__).resolve().parents[4] / "plugins/physical-engineering"
+sys.path[:0] = [str(plugin / "scripts"), str(plugin / "references/pip")]
+from motion import face_outline, outline
 
 
 def draw(model):
@@ -66,9 +51,7 @@ def draw(model):
         blade = bd.Pos(x, y, z) * bd.Rot(Z=angles[min(i, 1)]) * prop
         yield outline(blade, "#41b4a6", "#156b65", 0.12)
         face = solid("face" if i == 2 else "face-first")
-        for name, item in placed_leaves(face, bd.Location(), "board"):
-            color = "#ffb02e" if "LED" in name else "#233549"
-            yield outline(item, color, "#243948", 0.09)
+        yield face_outline(face)
         if i == 1:
             yield outline(solid("checks/turned/interference"), "#f94836", "#b62517", 0.12)
             yield '<circle cx="-9.6" cy="16.3" r="2.1" fill="none" stroke="#c52f20" stroke-width=".18"/>'

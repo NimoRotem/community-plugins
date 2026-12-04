@@ -200,6 +200,20 @@ class Pip(unittest.TestCase):
             verify.check_print(model / f"{part}.stl", bd.import_step(model / f"{part}.step"), check)
 
     def check_viewer_and_parts(self, model):
+        page = (model / "turn.html").read_text(encoding="utf-8")
+        data, _ = json.JSONDecoder().raw_decode(page.split("const data = ", 1)[1])
+        self.assertNotIn("<!-- solids -->", page)
+        self.assertIn('href="viewer.html"', page)
+        self.assertEqual((data["start"], data["shift"], data["limit"]), (18, 10, 0.5))
+        samples = data["samples"]
+        self.assertEqual(len(samples), 19)
+        self.assertAlmostEqual(samples[0]["gap"], 1.26162, places=4)
+        self.assertGreater(samples[4]["gap"], data["limit"])
+        self.assertLess(samples[5]["gap"], data["limit"])
+        self.assertGreater(samples[8]["gap"], 0)
+        self.assertGreater(samples[9]["volume"], 0)
+        self.assertAlmostEqual(samples[-1]["volume"], 0.342086, places=5)
+        self.assertAlmostEqual(data["sweep"]["gap"], 3.06169, places=4)
         self.assertTrue((model / "preview.png").is_file())
         html = (model / "viewer.html").read_text(encoding="utf-8")
         asset, _ = json.JSONDecoder().raw_decode(html.split("const asset = ", 1)[1])

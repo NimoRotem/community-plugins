@@ -1,6 +1,6 @@
 {
   "name": "physical-engineering",
-  "version": "0.4.1-preview.3",
+  "version": "0.4.1-preview.4",
   "description": "Design mechanical parts and KiCad boards together in Codex. Check fit and motion, inspect collisions and rebuild assemblies with an editable bill of materials.",
   "author": {
     "name": "Tony Loehr",

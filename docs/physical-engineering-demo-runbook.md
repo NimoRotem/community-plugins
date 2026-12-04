@@ -23,8 +23,8 @@ Open `pip/board/project/eyes.kicad_pro`. Trace one branch from the 3.3 V pad thr
 
 ```text
 Build the Pip model with the populated STEP from that release. Open
-model/checks/parked/fit.step first. Zoom in on the blade tip and the
-corner of the board. Tell me the gap in this position. Hold the rest.
+model/turn.html at the starting angle. Tell me the gap between the
+blade tip and the board at this angle. Hold the rest.
 ```
 
 > That’s 1.26 millimeters of daylight. We only asked for half a millimeter. Would you sign off on that?
@@ -32,6 +32,8 @@ corner of the board. Tell me the gap in this position. Hold the rest.
 This view isolates the front left propeller and board during layout. The first position predates the hood and guards.
 
 ## 3. Turn the blade
+
+Drag the slider slowly. Pause at **23°**. The board is still clear, but the gap has fallen below the limit. At **27°** you can see the first overlap in the one-degree samples. Continue to **36°**.
 
 ```text
 Show the same pair with the blade turned 18 degrees farther.
@@ -50,9 +52,9 @@ Open the full-turn check for the front left prop. Compare all four
 rotors and tell me which part is now closest. Open model/viewer.html.
 ```
 
-Show `model/checks/face-front_left/fit.step`. The cylinder reserves room for every blade angle plus 0.20 mm at the rim and each end. The LED is now **3.06 mm** away. Across the whole quad, the closest gap is **0.95 mm** at the guards. The target stays **0.50 mm** throughout.
+Choose **10 mm back** in the browser. Show `model/checks/face-front_left/fit.step` if someone wants the solid geometry. The cylinder reserves room for every blade angle plus 0.20 mm at the rim and each end. The LED is now **3.06 mm** away. Across the whole quad, the closest gap is **0.95 mm** at the guards. The target stays **0.50 mm** throughout.
 
-In the viewer, choose **Eye board**, **Exploded**, then **Assembly**. Finish on the face. Open **Parts list** if someone wants to trace D1 back to KiCad.
+Follow **Explore the drone in 3D**. In the viewer, choose **Eye board**, **Exploded**, then **Assembly**. Finish on the face. Open **Parts list** if someone wants to trace D1 back to KiCad.
 
 > Same board. Same motor spacing. We moved the mount ten millimeters and caught a blade strike before printing the frame.
 

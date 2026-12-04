@@ -20,7 +20,8 @@ the front left blade parked, then turn it another 18 degrees.
 
 Keep the PCB and motor spacing fixed. Show how moving the board back
 changes the clearance. Check a full turn at every motor, keep the
-collision geometry and open the exploded view.
+collision geometry and open model/turn.html so I can turn the blade. Then
+show me the exploded view.
 ```
 
 ## Start with the eyes
@@ -69,7 +70,9 @@ Check `board/release/manifest.json` for electrical, layout and schematic parity 
 "$PE_RUNTIME/bin/python" -B build.py board/release model
 ```
 
-Open **`model/viewer.html`** locally. Choose **Eye board** to isolate the PCB, then **Exploded** to see how it seats inside the hood. The [build script](build.py) also writes the following files.
+Open **`model/turn.html`** in a browser. Drag the slider from 18° to 36° or press **Turn the blade**. The build [measures the solids](motion.py) at each whole degree shown. At 23° the gap is already below the limit. At 27° the tip first overlaps the board among those samples. Choose **10 mm back** to compare against the continuous rotation envelope.
+
+Follow **Explore the drone in 3D** to `model/viewer.html`. Choose **Eye board** to isolate the PCB, then **Exploded** to see how it seats inside the hood. The [build script](build.py) also writes the following files.
 
 | In `model/` | What to inspect |
 | --- | --- |
