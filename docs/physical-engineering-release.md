@@ -10,7 +10,7 @@ outside the package.
 
 | Review question | Run | Evidence to inspect |
 | --- | --- | --- |
-| Can another editor supply the geometry? | [Inspect independent STEP exports](../plugins/physical-engineering/references/step-examples.md) and [measure installed clearance](physical-engineering-demo-runbook.md). | Named solids, units, placement, nearest points and the original acceptance limit. Scope results to the supplied exports and model coverage. |
+| Can another editor supply the geometry? | [Inspect independent STEP exports](../plugins/physical-engineering/references/step-examples.md) and [measure installed clearance](physical-engineering-enclosure-runbook.md). | Named solids, units, placement, nearest points and the original acceptance limit. Scope results to the supplied exports and model coverage. |
 | Does a supplier change affect assembly fit? | [Replace a handheld display](../plugins/physical-engineering/references/imported-assembly.md). | Part revision, specified thickness, failed gap and repeated check in the accepted assembly rebuild. |
 | Would an old analysis still appear current? | [Record a script, inputs and output](../plugins/physical-engineering/references/tool-exchange.md), then change an input. | The check must detect changed bytes. Review solver assumptions, execution and result validity separately. |
 | Can someone trace the electronics? | [Build the KiCad indicator](../plugins/physical-engineering/references/new-board/README.md) and review the [purchasing workflow](../plugins/physical-engineering/references/procurement.md). | Native project, electrical and layout reports, model coverage, designators, fitted quantities and supplier evidence for the selected revision. |
@@ -23,9 +23,11 @@ exporting tool and revision. Cite a native run separately if claiming one.
 
 ## Upgrade checks
 
-- For a board and cover, run the [connector exercise](../plugins/physical-engineering/references/indicator-enclosure.md)
-  with the current KiCad export. Confirm the raised cover clears the pins but
-  still blocks insertion. The revised port leaves 0.55 mm around the assumed path.
+- Run [Pip](physical-engineering-demo-runbook.md) from an empty folder.
+  Confirm that the actual front left blade clips the board at 36° in the
+  first layout. Check all four revised sweeps, the closest part and the
+  open hardware assumptions. In the viewer, check that the eyes face you
+  and the board separates from its hood in the exploded view.
 - For assemblies with nested solids, recheck earlier gap decisions using the
   current verifier. A buried component must fail a positive clearance limit.
 - New `init` studies default to `mechanical-part`. Select

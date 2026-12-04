@@ -1,114 +1,78 @@
-# Can we raise the sensor board by half a millimeter?
+# Give Pip a face
 
-Suppose a supplier proposes a taller mounting stack for a plant monitor. The board
-still clears the lid in the viewer. The recipe requires **at least 6.10 mm**
-above the electronics. Can we accept the change?
+[![Pip, a 65 mm quad with an amber LED face](../plugins/physical-engineering/assets/pip.png)](../plugins/physical-engineering/references/pip/README.md)
 
-Use this exercise to show how Codex checks a mechanical decision across
-files from different tools. The bundled enclosure supplies both STEP files
-so anyone can repeat it. The board is a mechanical envelope. No KiCad project,
-supplier account or recording is needed.
+**Can the propeller take a bite out of Pip’s face?** Let people see the parked blade and make a call before you turn it.
 
-## Run it in Codex
+Use the [Pip walkthrough](../plugins/physical-engineering/references/pip/README.md) for setup and exact commands. Install the revision you plan to show. Check the CAD runtime, KiCad 9.0.2 for macOS and its stock libraries before presenting. Start in a fresh folder. Keep a second, completed build handy for opening large models.
 
-[Install Physical Engineering](../plugins/physical-engineering/README.md#install),
-prepare its CAD runtime and open a new workspace. Give Codex these prompts in
-order. Pause at each result.
+## 1. Give the quad a front
 
-**1. Establish the installed position**
+> It’s surprisingly hard to tell which way a tiny quad is pointing. Let’s give it a face. Two amber LEDs for the eyes. We get the smile for free on the silkscreen.
 
 ```text
-Use $engineer-subsystem. Copy the sensor-enclosure recipe into this workspace
-and build a baseline. Open the exploded view. Show me the lid and the sensor
-board, their STEP files and the clearance limits in the recipe.
-Keep the baseline intact.
+Use $engineer-subsystem. Copy the editable Pip example from references/pip
+into this folder. Run just the KiCad stage. Show me the wired schematic,
+the layout before and after routing the LED connections, and the checks
+on the exported board. Stop before showing the frame.
 ```
 
-Point to the tallest package and the lid underside. The example model already
-places both parts in the same coordinates. Applying the mounting height a
-second time would invalidate the comparison.
+Open `pip/board/project/eyes.kicad_pro`. Trace one branch from the 3.3 V pad through R1 and D1 to return. R2 limits the other eye independently. Show the smile on the front silk layer. The board handles the lights. A separate controller would fly the quad.
 
-**2. Test the supplier change**
+## 2. Freeze the propeller
 
 ```text
-Use $verify-engineering-design. Measure the lid against the board STEP as
-installed. Now test a proposed mounting stack that raises the whole board
-0.50 mm along Z. Keep the same 6.10 mm minimum. Save both fits separately.
-Show the closest points, the clearance margin and any overlap for each.
+Build the Pip model with the populated STEP from that release. Open
+model/checks/parked/fit.step first. Zoom in on the blade tip and the
+corner of the board. Tell me the gap in this position. Hold the rest.
 ```
 
-Read the values from the two `fit.json` reports. For the supplied geometry,
-the tighter gap fails even though neither position produces a collision.
+> That’s 1.26 millimeters of daylight. We only asked for half a millimeter. Would you sign off on that?
 
-| Position | Measured gap | Margin above minimum | Decision |
-| --- | ---: | ---: | --- |
-| Installed | 6.20 mm | +0.10 mm | Meets the limit |
-| Raised 0.50 mm | 5.70 mm | −0.40 mm | Reject the change |
+This view isolates the front left propeller and board during layout. The first position predates the hood and guards.
 
-The pairwise check tests the lower limit. The assembly recipe also checks
-the 6.40 mm upper limit. Only the board moves in the proposed fit study.
-A revised mount would also need fastener, tolerance and connector checks.
-
-**3. Show what purchasing and the next engineer get**
+## 3. Turn the blade
 
 ```text
-Use $prepare-engineering-handoff. Keep the original mount. Open bom.xlsx
-and follow PC01 back to the board model. Identify the mounting hardware.
-Rebuild the unchanged baseline from its delivered source into a fresh
-directory. Show the comparison result. Leave the rejected fit report beside
-the delivery and explain what still needs a physical test.
+Show the same pair with the blade turned 18 degrees farther.
+Open the shared material by itself. Which part did the tip catch?
 ```
 
-In the workbook, `PC01` identifies the modeled board and `BS01` calls for
-four board screws. Neither row establishes supplier availability. Show
-`manifest.json` in the rebuild and the failed fit beside it. A colleague can
-now repeat the measurement and see why the proposed change was rejected.
+Open `model/checks/turned/fit.step`, then fit `interference.step` from the same directory to the window. That little sliver is **0.342 mm³**. The tip clips the board edge. No animation or flight model is needed to find it.
 
-## Rehearse from the command line
+![Three plan views of the measured collision and the fix](../plugins/physical-engineering/assets/pip-clearance.svg)
 
-Set `PE_PLUGIN` to the installed plugin directory or the checkout's
-`plugins/physical-engineering` directory. Export `PE_RUNTIME` as described
-in the [assembly setup](../plugins/physical-engineering/references/assembly-designs.md#prepare-the-runtime-once).
-Run this in a writable workspace. Each rehearsal gets a fresh directory.
+## 4. Keep the circuit and fix the mount
 
-```sh
-demo=$(mktemp -d "$PWD/enclosure.XXXXXX")
-pe() { python3 "$PE_PLUGIN/scripts/engineering.py" "$@"; }
-pe assembly-init "$demo/recipe" --from sensor-enclosure
-pe assembly-build "$demo/recipe" "$demo/baseline"
-lid="$demo/baseline/components/lid.step"
-board="$demo/baseline/components/sensor_board.step"
-pe assembly-fit "$lid" "$board" "$demo/installed" --min-mm 6.1
+```text
+Show how the revised hood holds the same PCB 10 mm farther back.
+Open the full-turn check for the front left prop. Compare all four
+rotors and tell me which part is now closest. Open model/viewer.html.
 ```
 
-The next command should exit **2** for a measured failure. An exit of **1**
-indicates an incomplete check. Inspect the output before continuing.
+Show `model/checks/face-front_left/fit.step`. The cylinder reserves room for every blade angle plus 0.20 mm at the rim and each end. The LED is now **3.06 mm** away. Across the whole quad, the closest gap is **0.95 mm** at the guards. The target stays **0.50 mm** throughout.
 
-```sh
-pe assembly-fit "$lid" "$board" "$demo/raised" --translate-mm 0 0 0.5 --min-mm 6.1
+In the viewer, choose **Eye board**, **Exploded**, then **Assembly**. Finish on the face. Open **Parts list** if someone wants to trace D1 back to KiCad.
+
+> Same board. Same motor spacing. We moved the mount ten millimeters and caught a blade strike before printing the frame.
+
+The design files include the KiCad project, board fabrication exports, frame and hood meshes, editable CAD and clearance measurements. A physical prototype still needs hardware selection, wiring, retention and deflection checks.
+
+## Optional audience challenge
+
+Give Codex a fresh dimension after the walkthrough. Try this one first so you know which second gap to look for.
+
+```text
+In a copy of the CAD source, bring the board 1 mm forward from the
+revised position. Reuse the KiCad export. Rebuild in model-forward.
+How much room is left between the board and the propeller sweep?
+What about the board and the frame? Keep the 0.50 mm limit.
 ```
 
-Open `baseline/viewer.html` and select **Exploded**. Inspect the two
-`fit.step` files in a CAD viewer. Then rebuild the accepted design.
+The blade still has **2.64 mm** to spare. The board now sits just **0.596 mm** from the frame. Ask which dimension the audience would measure on the first print.
 
-```sh
-sh "$demo/baseline/rebuild.sh" "$demo/rebuilt"
-pe assembly-verify "$demo/rebuilt"
-```
+## Extend the demo later
 
-## Bring your own files
+Keep Pip as a common example as more tools become available. Start with supplier drawings and motor test data. Track the exact board, frame and cell revisions in PLM. Use a custom calculation to estimate hover current, then compare a simulation with bench measurements. Today’s walkthrough ends at the CAD and PCB checks.
 
-- **Already have a board and enclosure?** Start at the fit check. Export
-  solid STEP from each editor. Confirm the variant, populated components,
-  units and mounting datums. Save the transform and check both revisions
-  against the same limit. See [independent STEP examples](../plugins/physical-engineering/references/step-examples.md).
-- **Need the change to survive the next build?** The [handheld display example](../plugins/physical-engineering/references/imported-assembly.md)
-  turns a supplier model into a repeated assembly check.
-- **Need to revisit a solver report or purchasing decision?** The
-  [tool exchange guide](../plugins/physical-engineering/references/tool-exchange.md)
-  shows how to tie results to local files and detect changes. Revisit the
-  analysis in its original tool and record the decision in your PLM system.
-
-For a new circuit, [build the KiCad indicator](../plugins/physical-engineering/references/new-board/README.md).
-For recorded examples, see the [media index](media/physical-engineering/README.md)
-and [battery tray facilitator guide](physical-engineering-battery-tray-runbook.md).
+For a CAD-only session, use the [plant monitor enclosure](physical-engineering-enclosure-runbook.md). For work in other editors, see the [tool guide](../plugins/physical-engineering/references/tool-exchange.md).

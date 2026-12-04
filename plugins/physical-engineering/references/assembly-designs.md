@@ -30,6 +30,8 @@ sh "$PWD/first-take/rebuild.sh" "$PWD/rehearsal"
 
 Use a new or empty output directory for each build. Open **viewer.html** for the assembly, exploded view, isolated component and underside. Open **bom.xlsx** for the formatted parts and support sheets. The generated files work locally after setup.
 
+To open on the working face of a design, set `display.camera` in `assembly.json`. For example, [Pip](pip/README.md) faces −Y in CAD. Use `{"yaw_deg": 16, "elevation_deg": 19, "zoom": 1.45}` to see its eyes. In the viewer a zero yaw looks from GLB +Z, and positive yaw moves toward +X. Elevation must be above 0° and below 90°. The still uses the same direction and frames the whole model. Zoom scales the assembly and underside views and must be positive and at most 4.
+
 To adapt an existing example, run this in a fresh workspace. `assembly-init` copies the entire recipe. Omitting `--from` selects the sensor enclosure. Use `--from whoop-65` for the reference aircraft.
 
 ```sh

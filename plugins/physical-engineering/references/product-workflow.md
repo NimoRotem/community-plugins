@@ -21,7 +21,7 @@ Keep the native files editable. Decide where each dimension or value is controll
 | Purchased parts | Manufacturer part number, drawing revision, fitted variant, substitutions and which dimensions come from a model or estimate. |
 | Analysis and test | Load cases, constraints, operating conditions, units, acceptance limit, measurement method and uncertainty. |
 
-For example, the [indicator board](new-board/README.md) uses a vertical power header. Its footprint origin is pin 1. A mechanical designer centering the cover opening on that coordinate would miss the pin pair's midpoint by **1.27 mm**. The placement CSV, layout and populated STEP together resolve the ambiguity.
+On [Pip](pip/README.md), KiCad owns the eye board outline and LED positions. CAD owns the motor spacing and the board mount. Export the populated board and record its installed rotation and translation. That lets you try a different mount without redrawing the board.
 
 ## 3. Author or revise the design
 
@@ -33,7 +33,7 @@ For example, the [indicator board](new-board/README.md) uses a vertical power he
 
 **Measure the right quantity.** The [fit command](fit.md) measures the shortest distance between solids. For travel, check the space occupied through the motion. Separate intended contacts from required gaps. For a directional dimension, measure along the specified axis. Report nominal dimensions, variation and remaining margin separately.
 
-**Keep the failure.** In the [power connector exercise](indicator-enclosure.md), raising the cover clears the bare board but still blocks plug insertion. Cutting a port solves a different problem. Save the failed comparison so the next reviewer can see why the design changed.
+**Keep the failure.** A stopped propeller can miss an obstruction that it hits a few degrees later. Save both poses and the intersecting solid. Check the revised design over the full motion, including the play you allowed.
 
 **Check the analysis.** Record model and solver versions, units, materials, load and boundary conditions. Check sensitivity to assumptions and discretization where relevant. Compare with a simple estimate or measured behavior. [Tie the report to its inputs](tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs) and rerun the owning tool after relevant changes.
 
@@ -45,12 +45,12 @@ For example, the [indicator board](new-board/README.md) uses a vertical power he
 
 For an assembly, [rebuild the handoff](assembly-designs.md) in a fresh directory. Report which checks repeated, which evidence came from other tools and which decisions remain open. Keep private design files separate from what a supplier needs.
 
-A short review can be enough. Here is the decision for the indicator cover.
+For Pip, the decision is whether to keep the recessed mount for a prototype.
 
-| Requirement | Evidence | Disposition |
+| Requirement | Evidence | Decision |
 | --- | --- | --- |
-| Bare board clears cover by at least 0.50 mm | Revised cover, 2.437 mm minimum in `access/board-clear/fit.json` | Pass for the exported board |
-| Straight insertion clears by at least 0.50 mm | 0.55 mm in `access/plug-clear/fit.json`, including assumed lateral variation | Proceed to prototype if the selected plug meets the envelope |
-| Technician can connect and remove power | No mating part selected or bench result | Open. Check latch, tilt, cable clearance and repeated insertion on the first unit |
+| Keep the original board and motor spacing | The first position puts the board in the blade path. The same STEP moves back 10 mm. | Keep the board and revise the mount. |
+| Leave 0.50 mm beyond the allowed propeller motion | All four modeled sweeps clear. The tightest gap is 0.95 mm at the guards. | Use the recessed position for a fit prototype. |
+| Maintain clearance under load | Blade flex, build variation and cable routing still need measurements. | Check a physical assembly before powered use. |
 
 Return the decision, affected items, evidence and open tests to the team's change process. Keep quote requests local until authorized. Obtain separate approval for purchases and release changes. Safety-critical or regulated work also needs the applicable risk controls, verification records and independent approvals.

@@ -1,29 +1,31 @@
 # Physical Engineering for Codex
 
-Design hardware in Codex, from a brief through editable CAD, a routed board and a bill of materials (BOM). If you already have a design, start with the part that changed. Give Codex the models, analysis scripts, supplier records and test results so it can trace what needs another look.
+Design mechanical parts and circuit boards together in Codex. Start with a sketch, an existing assembly or a board revision. Keep the editable sources, measure how the parts fit and hand the next engineer a model they can inspect and rebuild.
 
-**[Install and try it](#install)** · **[Work across tools](references/tool-exchange.md)** · **[Take a design through review](references/product-workflow.md)**
+**[Install](#install)** · **[Build Pip](references/pip/README.md)** · **[Bring your own files](references/tool-exchange.md)**
 
-## Will the power plug actually fit?
+## Meet Pip
 
-In the [indicator board walkthrough](references/new-board/README.md), Codex wires a circuit, routes three connections and checks the saved design in KiCad. The board passes. Raising the cover gives the pins enough clearance. The technician still cannot plug in power from above.
+Pip is a palm-sized quadcopter. Two amber LEDs tell you which way it’s facing. The smile is printed on the circuit board.
 
-[![Section through the power header. Raising the cover still blocks insertion. A port clears the assumed plug path by 0.55 mm.](assets/connector-access.svg)](references/indicator-enclosure.md)
+[![CAD render of Pip with mint propeller guards, an orange hood and a smiling LED board](assets/pip.png)](references/pip/README.md)
 
-[Follow J1 from the schematic into the cover design](references/indicator-enclosure.md). Use the populated STEP and placement data to locate the pins, cut the opening and measure clearance through insertion. The example shows exactly where the evidence ends. The BOM specifies a footprint. Purchasing still needs a matched connector pair and its drawing.
+There’s a catch. In the first layout, the front left propeller clears the board by **1.26 mm**. Turn it another **18°** and the blade clips the corner.
 
-## Bring the work you already have
+[![Three views of the front left propeller. The blade clears, then clips the board. Moving the board back 10 mm leaves 3.06 mm to the LEDs.](assets/pip-clearance.svg)](references/pip/README.md#watch-the-front-left-blade)
 
-| Start with | What you can ask Codex to do |
+[Build Pip in Codex](references/pip/README.md). Wire and route the eye board in KiCad. Bring that exact board into CAD, inspect the collision and move the mount back 10 mm. Check all four propellers through a full turn, then open the exploded assembly. The model reserves space for a separate flight controller. Physical fit and flight remain untested.
+
+## What you can do today
+
+| Task | What you get |
 | --- | --- |
-| A brief, drawing or set of constraints | [Design a part](references/custom-part.md) or [build a new assembly](references/new-assembly.md). Keep editable parameters, printable meshes and measurements against the brief. |
-| Models from different editors | [Inspect and align STEP exports](references/fit.md) from tools such as FreeCAD, Onshape, KiCad and Altium Designer. Find the closest parts, save collision geometry and compare revisions. |
-| A new or existing KiCad project | [Wire and route specific connections](references/circuit-authoring.md), check the saved schematic and layout, then [export fabrication files](references/board-design.md), placements and a populated model. |
-| A simulation, lab report or engineering script | [Record the inputs and results](references/tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs). Detect changed files and identify what needs to run again. |
-| Product lifecycle management (PLM) and supplier exports | [Map revisions and fitted references to orderable parts](references/procurement.md). Calculate lot quantities, account for pack sizes and prepare a local quote request. |
-| A design another engineer needs to reproduce | [Build a handoff](references/assembly-designs.md) with sources, an exploded view, checks and a purchasing workbook. Rebuild in a fresh directory and compare the exported solids. |
+| [Design a part](references/custom-part.md) or [build an assembly](references/new-assembly.md) | Editable Python CAD, STEP solids, printable meshes and measurements against your requirements. |
+| [Design or revise a KiCad board](references/circuit-authoring.md) | Schematic wiring, specified copper routes, native checks and [fabrication exports](references/board-design.md) with a populated model. |
+| [Check the fit](references/fit.md) | Align solids from different tools. Measure gaps, inspect the exact overlap and allow for moving parts. |
+| [Prepare a handoff](references/assembly-designs.md) | Rebuild a design with its sources, exploded viewer, bill of materials (BOM) and checks. |
 
-The plugin includes Python CAD and dedicated KiCad commands. Other editors contribute files. Keep native feature history, constraints and electrical rules in the source project. Use your solver for the analysis and your PLM system for controlled changes. The [tool guide](references/tool-exchange.md) lists what to export, what Codex checks locally and where to make the next edit.
+The plugin works directly with Python CAD and KiCad. For FreeCAD, Onshape, Altium Designer and similar editors, bring [STEP exports](references/step-examples.md) and keep native edits in the original project. You can attach existing reports, parts tables and revision records as local files. The [tool guide](references/tool-exchange.md) explains those handoffs. Dedicated simulation, PLM, supplier and custom analysis integrations are outside this release.
 
 ## Install
 
@@ -32,9 +34,20 @@ The plugin includes Python CAD and dedicated KiCad commands. Other editors contr
 
 For a specific revision, a local checkout or shell commands, see [CLI installation and updates](references/compatibility.md#install-from-the-command-line).
 
+### Try Pip in Desktop
+
+The [Pip walkthrough](references/pip/README.md) uses the [CAD runtime](references/assembly-designs.md#prepare-the-runtime-once) on Apple silicon macOS with Python 3.14, uv and the **KiCad 9.0.2** app with its stock libraries. In a new project, try this prompt.
+
+```text
+Use $engineer-subsystem to build Pip from the bundled example.
+Show me the little PCB that makes the face. Can the front props turn
+without hitting it? Show the collision, the revised mount and the
+smallest gap. Open the exploded assembly so I can see how it fits.
+```
+
 ### First measurement
 
-Try this in an empty folder. The plugin includes the enclosure and board model. Measuring them uses the [local CAD runtime](references/assembly-designs.md#prepare-the-runtime-once), tested on Apple silicon macOS with Python 3.14 and uv. Setup downloads pinned dependencies.
+For a CAD-only introduction, try the [sensor enclosure](references/assembly-designs.md). The plugin includes the board model. Or [measure two STEP files](references/fit.md) you already have.
 
 ```text
 Use $engineer-subsystem. Prepare the CAD runtime if needed. Copy the
@@ -43,9 +56,7 @@ Can we raise the board 0.50 mm and still leave at least 6.10 mm under
 the lid? Measure both positions, keep the original and show me the gap.
 ```
 
-Expect **6.20 mm** originally and **5.70 mm** after the move. Both positions clear the lid. Only the original meets the requirement.
-
-Already have two solids? [Measure your own STEP files](references/fit.md). Native board work needs [KiCad](references/board-design.md). To try the plugin with Python alone, [check a battery estimate after changing a sampling interval](references/tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs).
+Expect **6.20 mm** originally and **5.70 mm** after the move. Only the original meets the requirement.
 
 ## Try it on your project
 
@@ -72,11 +83,13 @@ fitted BOM, placements and export logs to flag missing or uncertain models.
 **Prepare a prototype build** for review.
 
 ```text
-Use $prepare-engineering-handoff. Reconcile the fitted parts with our PLM
-export and supplier pack sizes for 20 units. Rebuild the assembly. Show me
-which results you reproduced, which came from supplied reports and what
-we need to measure on the first unit. Keep the quote request local.
+Use $prepare-engineering-handoff. Rebuild this assembly and check
+its parts list against the fitted board. Flag missing models and assumed
+dimensions. Give me the editable sources, printable parts and a short list
+of measurements to take on the first unit.
 ```
+
+See [how to take a design through review](references/product-workflow.md) and [how to prepare a parts workbook](references/procurement.md).
 
 ## Worked examples
 
@@ -84,7 +97,7 @@ we need to measure on the first unit. Keep the quote request local.
 | --- | --- |
 | [Handheld display and window](references/imported-assembly.md) | Bring a supplied solid into a new assembly, check the gap and rebuild with the original inputs. |
 | [Two-piece gauge](references/new-assembly.md) | Write a complete assembly from an empty directory and measure a slot between two printable parts. |
-| [Indicator PCB](references/new-board/README.md) | Build a board from scratch, then [design a cover around its connector](references/indicator-enclosure.md). |
+| [Indicator PCB](references/new-board/README.md) | Learn schematic wiring and routing on a single LED. |
 | [Sensor enclosure](references/assembly-designs.md) | Copy a working recipe with `assembly-init`, inspect the housing and board, and substitute your interfaces. |
 | [Lantern 65 film](https://github.com/openai/community-plugins/tree/main/docs/media/physical-engineering/lantern-65) | Follow a custom board from schematic to frame clearance and a supplier quote. The [Whoop 65 recipe](references/whoop-65.md) uses purchased board envelopes. The [tray exercise](references/session-guide.md) has its own inspection rules. |
 

@@ -3,7 +3,7 @@
 These receipts describe two example designs at the time of the recorded runs.
 For a new project, follow the [assembly guide](../plugins/physical-engineering/references/assembly-designs.md).
 To repeat a design decision from the sensor model, try the
-[board clearance walkthrough](physical-engineering-demo-runbook.md).
+[board clearance walkthrough](physical-engineering-enclosure-runbook.md).
 
 On November 26, 2026, the Whoop 65 and tabletop sensor enclosure each rebuilt in a fresh output directory from the source shipped in their baseline handoff. Both rebuilds passed the exported-geometry checks and matched the baseline GLB, viewer, preview, print meshes, CSV, XLSX, board guide and editable source byte for byte. The host ran macOS arm64, Python 3.14.6, build123d 0.13.0 and Text-to-CAD 0.10.3 with 69 pinned packages.
 

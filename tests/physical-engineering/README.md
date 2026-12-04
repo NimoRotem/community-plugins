@@ -22,6 +22,14 @@ reproduction with independent CAD state. That automated reproduction uses the
 prepared test runtime. It does not establish a fresh dependency installation or
 prove that an installed Codex session loaded the skills and CAD tools.
 
+## Pip, the CAD and PCB walkthrough
+
+The native macOS pass runs the [published commands](../../plugins/physical-engineering/references/pip/README.md)
+from a fresh copy. It follows the LED connections through KiCad, reopens
+the blade collision and checks each revised propeller clearance. It compares
+the displayed assembly with the STEP and checks the two print meshes.
+See [how to reproduce the illustrations](support/pip/README.md).
+
 ## Exchanging models, parts and analysis
 
 The native KiCad pass runs the [connector access walkthrough](../../plugins/physical-engineering/references/indicator-enclosure.md)

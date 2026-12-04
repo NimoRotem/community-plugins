@@ -1,6 +1,6 @@
 ---
 name: prepare-engineering-handoff
-description: Prepare a reproducible hardware handoff across CAD, PCB, simulation, PLM and supplier files. Trace revisions, rebuild assemblies or studies, reconcile the BOM and prepare local quote requests.
+description: Prepare a reproducible CAD and PCB handoff. Rebuild assemblies or studies, check exports, reconcile the BOM and include supplied reports and parts records for review.
 ---
 
 # Prepare an engineering handoff

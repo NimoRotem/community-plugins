@@ -1,6 +1,6 @@
 ---
 name: engineer-subsystem
-description: Design or revise hardware across mechanical CAD, PCB layout, analysis and sourcing. Start with a brief or existing native projects, STEP models, PLM exports and supplier data. Use for editable parts, assemblies and KiCad work.
+description: Design or revise hardware across mechanical CAD and PCB layout. Start with a brief, existing native project or STEP models. Use for editable parts, assemblies, KiCad circuits and measured fit.
 ---
 
 # Engineer a subsystem
@@ -16,7 +16,7 @@ Set `PE_PLUGIN` to the installed root, two directories above this skill director
 - **A board.** Use [KiCad circuit tools](../../references/circuit-authoring.md) for supported wiring and explicit routes. Keep the placed and routed revisions. [Check and export](../../references/board-design.md) using matching native tools. For other editors preserve native reports and supplied files. A purchased module can enter directly through its drawing and model.
 - **A new assembly.** Write a [general recipe](../../references/assembly-designs.md) with the project's own geometry, placements, limits and catalog. Use the [imported display](../../references/imported-assembly.md) for external solids or [slot gauge](../../references/new-assembly.md) for an empty project. Only copy an example when requested. `assembly-init` copies a complete recipe.
 - **A single solid.** Follow the [custom part contract](../../references/custom-part.md). Use the study commands below.
-- **Analysis, PLM or sourcing.** Use the user's approved tools and selected data. Preserve raw exports, explicit column mappings, configuration, units, date and assumptions. Review custom scripts before execution. When an external result matters, use `scripts/exchange.py record` to tie it to the actual inputs after producing or reviewing it. Recheck after edits. Map the installed items into the [purchasing workbook](../../references/procurement.md) if needed.
+- **Supporting files from analysis, PLM or sourcing.** Use the user's approved tools and selected data. Preserve raw exports, explicit column mappings, configuration, units, date and assumptions. Review custom scripts before execution. When an external result matters, use `scripts/exchange.py record` to tie it to the actual inputs after producing or reviewing it. Recheck after edits. Map the installed items into the [purchasing workbook](../../references/procurement.md) if needed.
 
 ## Build and revise
 
@@ -42,6 +42,6 @@ python3 "$PE_PLUGIN/scripts/engineering.py" verify my-part
 
 New studies default to `mechanical-part`. Omitting requirements starts a sensor plate. For an agreed change, use `change my-part --requirements revised.json --reason "…"` and verify the existing geometry first. Only use the specialized [tray study](../../references/session-guide.md) or [Whoop assembly](../../references/whoop-65.md) when requested.
 
-Check how parts are assembled, used and serviced. A board can fit while a [plug cannot be inserted](../../references/indicator-enclosure.md). Keep tolerance and travel assumptions explicit. When an interface fails, keep the original result. Revise the owning feature and rerun the same check. Never weaken limits or edit a checker to obtain a pass. Trace dependent analyses, parts, exports and quotes. Distinguish authored work, imported files, replays and operations still needed in another tool.
+Check how parts are assembled, used and serviced. When parts move, check their travel. The [Pip example](../../references/pip/README.md) follows one populated KiCad board through a blade collision and a mount revision. Keep tolerance and travel assumptions explicit. When an interface fails, keep the original result. Revise the owning feature and rerun the same check. Never weaken limits or edit a checker to obtain a pass. Trace dependent analyses, parts, exports and quotes. Distinguish authored work, imported files, replays and operations still needed in another tool.
 
 Show the editable sources, actual view or measurement, revision and next decision. Use `verify-engineering-design` for independent checks and `prepare-engineering-handoff` for a reproducible delivery. Keep uploads, external messages, PLM writes and purchases within explicit authorization.

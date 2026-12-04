@@ -83,5 +83,4 @@ export can still omit a package model or leave its part number blank.
    and `boards/control/export/manifest.json` in the [purchasing breakdown](procurement.md#bind-a-request-to-a-saved-kicad-export).
    Keep supplier annotations outside the original export.
 
-[Try this with the indicator board](indicator-enclosure.md). Locate the J1
-header from its placement, then size the cover opening for the mating plug.
+[Build Pip’s LED board](pip/README.md). Open its KiCad layout, follow the populated STEP into the airframe and measure clearance through a full propeller turn.

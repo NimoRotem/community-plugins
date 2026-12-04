@@ -2,7 +2,7 @@
 
 This optional exercise follows the [two-minute animation](media/physical-engineering/README.md#battery-tray-animation).
 For a current demonstration across exported models, start with the
-[enclosure walkthrough](physical-engineering-demo-runbook.md). The
+[enclosure walkthrough](physical-engineering-enclosure-runbook.md). The
 [plugin guide](../plugins/physical-engineering/README.md) covers other designs.
 
 The `drone-module` example supports battery A or B and a 100 or 110 mm frame

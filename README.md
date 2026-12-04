@@ -114,7 +114,7 @@ are picked up.
 | [ReviewOps Auditor + Benchmark](plugins/reviewops-auditor-benchmark/README.md) | Normalize sanitized review-run exports, audit evaluation validity, benchmark lanes, and emit shadow-only guidance offline. | [Guide](plugins/reviewops-auditor-benchmark/README.md)                                                                    |
 | [React Native to SwiftUI](plugins/react-native-to-swiftui/README.md)           | Plan a bounded React Native/Expo feature migration, then port one explicitly approved slice with deterministic SwiftUI parity checks. | [Guide](plugins/react-native-to-swiftui/README.md) |
 | [Autodesk Fusion](plugins/autodesk-fusion/README.md) | Connect typed CAD/CAM operations, scoped Autodesk data, reviewed cloud recipes and engineering evidence; live qualification required. | [Guide](plugins/autodesk-fusion/README.md) |
-| [Physical Engineering](plugins/physical-engineering/README.md) | Design parts and KiCad boards, measure fit across CAD tools, track analysis inputs and trace installed parts into a purchasing workbook. | [Tool support](plugins/physical-engineering/references/tool-exchange.md) · [Live walkthrough](docs/physical-engineering-demo-runbook.md) · [Examples and films](docs/media/physical-engineering/README.md) |
+| [Physical Engineering](plugins/physical-engineering/README.md) | Design CAD parts and KiCad boards together. Measure moving clearances, inspect collisions and rebuild assemblies. | [Build Pip](plugins/physical-engineering/references/pip/README.md) · [Live walkthrough](docs/physical-engineering-demo-runbook.md) · [Examples and films](docs/media/physical-engineering/README.md) |
 | [PCBA Engineering](plugins/pcba-engineering/README.md) | Reconcile assembly data, apply bounded revisions, and independently verify an offline PCBA handoff. | [Guide](plugins/pcba-engineering/README.md) · [2:27 demo](docs/media/pcba-engineering/README.md) |
 
 Grafana Observability requires Codex and Node.js 22.19 or newer. Its manifest
@@ -160,22 +160,20 @@ independent qualification; installation grants none of these.
 Use $setup-autodesk-fusion to check the synthetic fixture and explain the available connection modes. Do not connect to Autodesk or change a real model.
 ```
 
-Physical Engineering can start with an existing project or a new design.
-Use its KiCad commands for native board work. For FreeCAD, Onshape or Altium
-Designer, bring exported STEP solids into the same fit check. Keep revisions
-of drawings, simulation inputs, scripts, supplier records and PLM exports
-together and detect changed files before relying on an earlier result.
+Physical Engineering brings mechanical CAD and PCB design together. Use
+KiCad for native board work, or bring solid STEP exports from FreeCAD,
+Onshape, Altium Designer and other editors. [Build Pip](plugins/physical-engineering/references/pip/README.md),
+a little quadcopter whose LED face gets in the way of a propeller. Inspect
+the collision, move the board and check a full turn at all four motors.
 
-The plugin reads and writes local project files. CAD setup downloads pinned
-dependencies and targets macOS arm64 with Python 3.14. Native KiCad work
-needs a separate installation. [Try the bundled enclosure](plugins/physical-engineering/README.md#first-measurement)
-with no project files, or [follow a connector from KiCad into a cover design](plugins/physical-engineering/references/indicator-enclosure.md).
+CAD setup downloads pinned dependencies and targets macOS arm64 with
+Python 3.14. Pip also needs KiCad 9.0.2. For CAD alone, try the
+[bundled enclosure](plugins/physical-engineering/README.md#first-measurement).
 
 ```text
-Use $verify-engineering-design. The electronics team moved the connector.
-Compare both board STEP exports against the enclosure at the mounting
-datums. Show the smallest gap and any interference. Tell me which drawing,
-parts list and analysis results need another look.
+Use $engineer-subsystem to build the Pip example here. Show me the
+eye board in KiCad, the blade that hits it and the revised assembly.
+How much room is left for each propeller to turn?
 ```
 
 ## Copy-paste Codex prompts

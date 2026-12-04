@@ -5,8 +5,8 @@ import base64
 import html
 import json
 import math
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -27,6 +27,12 @@ def validate_display(display, names):
     for value in offsets.values():
         if type(value) not in (int, float) or not math.isfinite(value):
             raise ValueError("Display explode offsets must be finite numbers")
+    if "camera" in display:
+        camera = display["camera"]
+        if (not isinstance(camera, dict) or set(camera) != {"yaw_deg", "elevation_deg", "zoom"}
+                or any(type(v) not in (int, float) or not math.isfinite(v) for v in camera.values())
+                or not 0 < camera["elevation_deg"] < 90 or not 0 < camera["zoom"] <= 4):
+            raise ValueError("Camera needs finite yaw_deg, elevation_deg between 0 and 90 (exclusive) and zoom in (0, 4]")
 
 
 def framing(lo, hi):
@@ -72,7 +78,8 @@ def build(output, recipe):
         bounds[name] = (bounds[name] - center) * scale
         exploded.append(bounds[name] + np.array([0, group["explode"], 0]))
     exploded = np.stack(exploded)
-    overview = {"center": [0, 0, 0], "zoom": 1}
+    camera = display.get("camera")
+    overview = {"center": [0, 0, 0], "zoom": camera["zoom"] if camera else 1}
     assets = {
         "groups": groups,
         "focus": display["focus"],
@@ -85,6 +92,11 @@ def build(output, recipe):
         "vertices": base64.b64encode(packed.tobytes()).decode(),
         "indices": base64.b64encode(np.concatenate(indices).astype("<u4").tobytes()).decode(),
     }
+    eye = None
+    if camera:
+        yaw, pitch = map(math.radians, (camera["yaw_deg"], camera["elevation_deg"]))
+        assets["camera"] = {"yaw": yaw, "pitch": pitch}
+        eye = [math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)]
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
     # Escape authored text independently in its two contexts: markup and inline JSON.
     from re import sub
@@ -98,7 +110,7 @@ def build(output, recipe):
     (output / "viewer.html").write_text(
         markup.replace("/*__ASSEMBLY__*/null", payload), encoding="utf-8"
     )
-    render(glb, output / "preview.png")
+    render(glb, output / "preview.png", eye)
 
 
 if __name__ == "__main__":

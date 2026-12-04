@@ -97,7 +97,8 @@ function start() {
     }
   }
   function setView(name){
-    mode=name;yaw=-2.64;pitch=name==='underside'?-0.69:0.58;
+    mode=name;yaw=asset.camera?.yaw ?? -2.64;
+    pitch=name==='underside'?-0.69:(asset.camera?.pitch ?? 0.58);
     zoom=asset.views[name].zoom;
     document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===mode)));
     draw();

@@ -10,6 +10,12 @@ CLI and optionally its Python bindings. KiCad and its component libraries have
 their own licenses. The plugin does not distribute them. Check licensing for
 the symbols, footprints and models you include in a design handoff.
 
+The [Pip illustrations](references/pip/README.md) show an original layout
+using symbols, footprints and component geometry from the KiCad 9.0.2
+stock libraries. Credit to the KiCad library contributors. See the
+[KiCad library license and design exception](https://www.kicad.org/libraries/license/).
+The example reads the libraries from your KiCad installation.
+
 ## Text-to-CAD
 
 This package integrates with separately installed Text-to-CAD 0.10.3:
@@ -51,5 +57,5 @@ relicense build123d, Open CASCADE/OCP, NumPy, matplotlib, materials libraries or
 other installed dependencies. Record resolved versions in the evidence bundle;
 review their license terms before redistributing a bundled Python runtime.
 
-The drone fixture uses original synthetic envelopes and generic purchased-item
+The earlier Whoop 65 fixture uses original synthetic envelopes and generic purchased-item
 descriptions. It contains no vendor CAD or customer data.

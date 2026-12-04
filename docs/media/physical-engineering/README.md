@@ -1,18 +1,19 @@
 # Physical Engineering examples and recordings
 
-Choose the decision you want to show. The [plugin guide](../../../plugins/physical-engineering/README.md)
-covers setup and the [exchange guide](../../../plugins/physical-engineering/references/tool-exchange.md)
-lists what can move between editors, analysis tools, purchasing and PLM.
+## Build Pip in Codex
 
-## Run a design change in Codex
+[![Pip, a palm-sized quad with a smiling LED board](../../../plugins/physical-engineering/assets/pip.png)](../../physical-engineering-demo-runbook.md)
 
-[![The original handheld display has 1.0 mm of clearance. The replacement leaves only 0.3 mm against a 0.5 mm minimum.](../../../plugins/physical-engineering/assets/display-clearance.svg)](../../../plugins/physical-engineering/references/imported-assembly.md)
+[Run the live demo](../../physical-engineering-demo-runbook.md) or [build it yourself](../../../plugins/physical-engineering/references/pip/README.md). Route two LED eyes in KiCad. Turn the front left blade until it clips the board. Move the mount, check all four propellers and open the exploded assembly.
+
+The [plugin guide](../../../plugins/physical-engineering/README.md) covers setup and the [exchange guide](../../../plugins/physical-engineering/references/tool-exchange.md) explains what you can bring from another editor.
+
+## Other exercises
 
 | Question | What to open |
 | --- | --- |
-| Can a technician plug in the board with the cover on? | [Power connector walkthrough](../../../plugins/physical-engineering/references/indicator-enclosure.md). Follow J1 from KiCad, inspect the blocked insertion path and cut a port. |
 | Can we accept the thicker display? | [Handheld walkthrough](../../../plugins/physical-engineering/references/imported-assembly.md). Compare a part record and STEP, measure the stack and repeat the check on rebuild. |
-| What happens if the board moves up 0.50 mm? | [Plant monitor live prompts](../../physical-engineering-demo-runbook.md). Open the exploded enclosure, inspect the two gaps and follow the board into the workbook. |
+| What happens if the board moves up 0.50 mm? | [Plant monitor live prompts](../../physical-engineering-enclosure-runbook.md). Open the exploded enclosure, inspect the two gaps and follow the board into the workbook. |
 | Does the battery estimate still apply? | [Analysis example](../../../plugins/physical-engineering/references/tool-exchange.md). Change the sampling input and see which saved result needs attention. |
 | Can I start with another editor? | [Independent STEP files](../../../plugins/physical-engineering/references/step-examples.md) from FreeCAD, Onshape and an Altium project. Inspect and measure them locally. |
 | Can I start with an empty project? | [Author a two-part gauge](../../../plugins/physical-engineering/references/new-assembly.md) or [wire and route a KiCad indicator](../../../plugins/physical-engineering/references/new-board/README.md). |

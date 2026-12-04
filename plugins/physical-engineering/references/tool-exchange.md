@@ -2,6 +2,8 @@
 
 Keep the editable design in its native tool. Give Codex the revision, the exported files and the decision they need to support. A solid STEP is enough to ask whether a connector hits a wall. To move the connector, go back to the PCB layout. To order it, match its reference and package to an orderable part number.
 
+The bundled design tools cover CAD and KiCad. [Pip](pip/README.md) shows both in one project. For analysis, product lifecycle management (PLM) and supplier data, the plugin can keep track of files you supply. Live access and execution depend on separate tools.
+
 ## Choose the exchange
 
 | Source | Bring into the workspace | What happens here | Where the next edit belongs |

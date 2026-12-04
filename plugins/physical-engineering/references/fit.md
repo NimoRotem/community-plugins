@@ -32,7 +32,7 @@ Open **fit.step** to confirm placement. In **fit.json**, check the source hashes
 
 - For separated parts, `pairs[0]` identifies a limiting pair and `closest_mm` gives two points in installed coordinates. Parallel faces can have many equally close points.
 - For overlap, read `intersections` and open **interference.step**. A body wholly inside another solid also has zero clearance. In that case the closest surface points alone can be misleading. The reported volume sums the individual pairs. Overlapping members within an input can cause double counting.
-- For access, [check the connector and its insertion path separately](indicator-enclosure.md). A passing static result says nothing about omitted geometry or unspecified variation.
+- For moving parts, check the whole path. [Pip’s front blade](pip/README.md#watch-the-front-left-blade) clears the board at one angle and clips it 18° later.
 
 An accepted fit exits 0. A measured failure exits 2 and keeps its evidence. A refused or incomplete run exits 1. Treat missing evidence as unknown. Review the nearest pair even when there is no interference. For a local relief, change the authored feature, preserve the mating datums and re-export. Run the same check in a new directory. Inspect the resulting wall, fastener seats, connector access and print orientation.
 
