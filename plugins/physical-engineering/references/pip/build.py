@@ -150,7 +150,7 @@ def checked_release(release, name):
                 )
 
 
-def build(eyes, controller, out):
+def build_candidate(eyes, controller, out):
     with (
         checked_release(eyes, "eyes") as (eye_copy, eye_record),
         checked_release(controller, "pip-fc") as (fc_copy, fc_record),
@@ -176,6 +176,21 @@ def build(eyes, controller, out):
             "checks": results,
         },
     )
+    return passed
+
+
+def build(eyes, controller, out):
+    # A failed clearance is useful evidence. An interrupted or inconsistent
+    # build must leave no delivery that could be mistaken for that evidence.
+    if out.exists() or out.is_symlink():
+        raise FileExistsError(f"Choose a new output directory: {out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".pip-", dir=out.parent) as tmp:
+        stage = Path(tmp) / "model"
+        passed = build_candidate(eyes, controller, stage)
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(f"Output appeared during the build: {out}")
+        stage.rename(out)
     if not passed:
         raise SystemExit(
             "Final rotor clearance failed. Inspect clearance.json and revise the design."

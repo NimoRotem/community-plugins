@@ -87,7 +87,7 @@ class ReleaseConsistency(unittest.TestCase):
 
             def workbook(eye_dir, fc_dir, out):
                 shutil.copyfile(fc_dir / "bom.csv", out / "bom.csv")
-                if out.name == "restored":
+                if restore:
                     # Hashing the live files only at the start and end misses this swap.
                     (eyes / "board.step").write_bytes(b"original")
                     (fc / "bom.csv").write_bytes(b"original")
@@ -99,6 +99,7 @@ class ReleaseConsistency(unittest.TestCase):
                 patch.object(pip, "check", return_value={}),
                 patch.object(pip, "build_viewers"),
             ):
+                restore = True
                 out = root / "restored"
                 pip.build(eyes, fc, out)
                 self.assertEqual((out / "assembly.step").read_bytes(), b"original")
@@ -107,10 +108,29 @@ class ReleaseConsistency(unittest.TestCase):
                     read(out / "clearance.json")["boards"]["eyes"]["board_sha256"],
                     digest(eyes / "board.step"),
                 )
+                restore = False
                 out = root / "changed"
                 with self.assertRaisesRegex(ValueError, "changed during the build"):
                     pip.build(eyes, fc, out)
-                self.assertFalse((out / "clearance.json").exists())
+                self.assertFalse(out.exists())
+
+                # Retry the same destination after restoring the checked exports.
+                restore = True
+                (eyes / "board.step").write_bytes(b"original")
+                (fc / "bom.csv").write_bytes(b"original")
+                pip.build(eyes, fc, out)
+                self.assertEqual(read(out / "clearance.json")["final_clearance"], "pass")
+                with self.assertRaises(FileExistsError):
+                    pip.build(eyes, fc, out)
+
+                # Preserve an actual measured failure for inspection.
+                failed = root / "failed"
+                with (
+                    patch.object(pip, "check", return_value={"frame": {"status": "fail"}}),
+                    self.assertRaisesRegex(SystemExit, "Final rotor clearance failed"),
+                ):
+                    pip.build(eyes, fc, failed)
+                self.assertEqual(read(failed / "clearance.json")["final_clearance"], "fail")
 
 
 class FirmwarePins(unittest.TestCase):
