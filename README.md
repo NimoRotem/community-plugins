@@ -112,6 +112,7 @@ are picked up.
 | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | [Grafana Observability](plugins/grafana-observability/README.md)               | Inspect administrator-approved, read-only Grafana evidence for infrastructure, APM, logs, IoT/edge, and business KPIs.     | [Guide](plugins/grafana-observability/README.md) · [23-second demo](docs/media/grafana-production-monitoring-demo-8x.mp4) |
 | [ReviewOps Auditor + Benchmark](plugins/reviewops-auditor-benchmark/README.md) | Normalize sanitized review-run exports, audit evaluation validity, benchmark lanes, and emit shadow-only guidance offline. | [Guide](plugins/reviewops-auditor-benchmark/README.md)                                                                    |
+| [Local Review Workbench](plugins/local-review-workbench/README.md) | Explain a change, guide human review, and validate findings from bounded local review passes. Skills-only preview. | [Guide](plugins/local-review-workbench/README.md) |
 | [React Native to SwiftUI](plugins/react-native-to-swiftui/README.md)           | Plan a bounded React Native/Expo feature migration, then port one explicitly approved slice with deterministic SwiftUI parity checks. | [Guide](plugins/react-native-to-swiftui/README.md) |
 | [Autodesk Fusion](plugins/autodesk-fusion/README.md) | Connect typed CAD/CAM operations, scoped Autodesk data, reviewed cloud recipes and engineering evidence; live qualification required. | [Guide](plugins/autodesk-fusion/README.md) |
 | [Physical Engineering](plugins/physical-engineering/README.md) | Design CAD parts and KiCad boards together. Measure moving clearances, inspect collisions and rebuild assemblies. | [Watch Lantern 65](https://github.com/openai/community-plugins/pull/65#lantern-65) · [Tour and design files](docs/media/physical-engineering/lantern-65/README.md) · [Examples](docs/media/physical-engineering/README.md) |
@@ -188,6 +189,28 @@ with KiCad 9.0.2. For CAD alone, try the
 [enclosure](plugins/physical-engineering/README.md#first-measurement).
 
 ## Copy-paste Codex prompts
+
+Try Local Review Workbench with its bundled synthetic example:
+
+```sh
+codex plugin marketplace add openai/community-plugins --ref main \
+  --sparse .agents/plugins --sparse plugins/local-review-workbench
+codex plugin add local-review-workbench@community-plugins
+```
+
+For an unmerged contribution, replace `main` with its candidate branch.
+Start a new task and select **Review Local Changes** from the skill picker
+or use its full name in the prompt.
+
+```text
+Use $local-review-workbench:review-local-changes on the bundled API example. Trace the caller and skip the answer key.
+```
+
+This preview contains instructions and fixtures, with no additional server,
+authentication or runtime dependency. It uses the current Codex session's
+available tools and configured model provider. ReviewOps evaluates review-run
+exports; Local Review Workbench reviews code changes. See the plugin guide for
+its data boundaries and manual evaluation steps.
 
 Browse before installing:
 
