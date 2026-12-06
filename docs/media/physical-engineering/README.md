@@ -1,12 +1,19 @@
 # Physical Engineering examples and recordings
 
+Use Codex to design a board in KiCad, fit it into a mechanical assembly and check revisions against the same dimensions. The [plugin guide](../../../plugins/physical-engineering/README.md) covers setup. The [exchange guide](../../../plugins/physical-engineering/references/tool-exchange.md) explains what to bring from another editor.
+
+## Lantern 65
+
+[![Lantern 65 quadcopter](lantern-65/Lantern-65.png)](https://github.com/openai/community-plugins/pull/65#lantern-65)
+
+[Watch the six-minute film](https://github.com/openai/community-plugins/pull/65#lantern-65). Follow the gyro from a KiCad schematic to the populated controller. Inspect the first frame where it cuts into two resistors, measure both revisions and find that same gyro in the parts workbook. The November 2026 quote covers five assembled controllers. The demo stopped before checkout.
+
+- **Explore the design.** Download the [offline tour](lantern-65/Lantern-65-review.zip), unzip it and open `index.html`.
+- **Edit the design.** Start with the [source kit](lantern-65/Lantern-65-design-kit.zip). The [Lantern 65 guide](lantern-65/README.md) has the board exercises, presenter notes and rebuild commands.
+
 ## Build Pip in Codex
 
-[![Pip, a palm-sized quad with a smiling LED board](../../../plugins/physical-engineering/assets/pip.png)](../../physical-engineering-demo-runbook.md)
-
-[Run the live demo](../../physical-engineering-demo-runbook.md) or [build it yourself](../../../plugins/physical-engineering/references/pip/README.md). Trace a gyro reading into the F405, fit the board through the bottom of the airframe and turn a blade beside the LED face. Open the exploded assembly and follow each part back to its source.
-
-The [plugin guide](../../../plugins/physical-engineering/README.md) covers setup and the [exchange guide](../../../plugins/physical-engineering/references/tool-exchange.md) explains what you can bring from another editor.
+For a shorter hands-on example, [build Pip](../../../plugins/physical-engineering/references/pip/README.md) or use the [live prompts](../../physical-engineering-demo-runbook.md). Trace a motor signal, install the board from below and turn the blade beside the LED eyes. Pip has its own optional [Betaflight target](../../../plugins/physical-engineering/references/pip/controller/firmware/README.md).
 
 ## Other exercises
 
@@ -20,10 +27,6 @@ The [plugin guide](../../../plugins/physical-engineering/README.md) covers setup
 
 ## Recorded examples
 
-- [Lantern 65 film and source kit](lantern-65/README.md). Follow a KiCad
-  board into a mechanical interference check, a revised frame, a parts
-  workbook and a dated supplier quote. The kit links to a presenter script
-  and a silent cut. Check current availability and pricing independently.
 - [Guard and sensor test bench](guard-bench/README.md). Inspect the fixture,
   recorder design and sourcing records for a proposed physical experiment.
 - [Earlier flight controller study](whoop-flight-controller/README.md).

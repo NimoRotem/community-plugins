@@ -114,7 +114,7 @@ are picked up.
 | [ReviewOps Auditor + Benchmark](plugins/reviewops-auditor-benchmark/README.md) | Normalize sanitized review-run exports, audit evaluation validity, benchmark lanes, and emit shadow-only guidance offline. | [Guide](plugins/reviewops-auditor-benchmark/README.md)                                                                    |
 | [React Native to SwiftUI](plugins/react-native-to-swiftui/README.md)           | Plan a bounded React Native/Expo feature migration, then port one explicitly approved slice with deterministic SwiftUI parity checks. | [Guide](plugins/react-native-to-swiftui/README.md) |
 | [Autodesk Fusion](plugins/autodesk-fusion/README.md) | Connect typed CAD/CAM operations, scoped Autodesk data, reviewed cloud recipes and engineering evidence; live qualification required. | [Guide](plugins/autodesk-fusion/README.md) |
-| [Physical Engineering](plugins/physical-engineering/README.md) | Design CAD parts and KiCad boards together. Measure moving clearances, inspect collisions and rebuild assemblies. | [Build Pip](plugins/physical-engineering/references/pip/README.md) · [Live walkthrough](docs/physical-engineering-demo-runbook.md) · [Examples and films](docs/media/physical-engineering/README.md) |
+| [Physical Engineering](plugins/physical-engineering/README.md) | Design CAD parts and KiCad boards together. Measure moving clearances, inspect collisions and rebuild assemblies. | [Watch Lantern 65](https://github.com/openai/community-plugins/pull/65#lantern-65) · [Tour and design files](docs/media/physical-engineering/lantern-65/README.md) · [Examples](docs/media/physical-engineering/README.md) |
 | [PCBA Engineering](plugins/pcba-engineering/README.md) | Reconcile assembly data, apply bounded revisions, and independently verify an offline PCBA handoff. | [Guide](plugins/pcba-engineering/README.md) · [2:27 demo](docs/media/pcba-engineering/README.md) |
 
 Grafana Observability requires Codex and Node.js 22.19 or newer. Its manifest
@@ -160,22 +160,32 @@ independent qualification; installation grants none of these.
 Use $setup-autodesk-fusion to check the synthetic fixture and explain the available connection modes. Do not connect to Autodesk or change a real model.
 ```
 
-Physical Engineering brings mechanical CAD and PCB design together. Use
-KiCad for native board work, or bring solid STEP exports from FreeCAD,
-Onshape, Altium Designer and other editors. [Build Pip](plugins/physical-engineering/references/pip/README.md),
-a palm-sized quadcopter. Trace a motor command on its flight controller,
-fit the populated board into the frame and check whether the propellers
-can turn without clipping the little board that lights its eyes.
+Physical Engineering connects mechanical CAD and KiCad. Put a populated
+board into an assembly, measure interference and revise either design. You
+can also bring STEP exports from FreeCAD, Onshape, Altium Designer and
+other editors.
 
-CAD setup downloads pinned dependencies and targets macOS arm64 with
-Python 3.14. Pip also needs KiCad 9.0.2. For CAD alone, try the
-[bundled enclosure](plugins/physical-engineering/README.md#first-measurement).
+[Watch Lantern 65 in six minutes](https://github.com/openai/community-plugins/pull/65#lantern-65).
+Follow a flight controller from the schematic into a quadcopter frame.
+Two resistors and four board corners hit the frame. See the fix, then
+trace the parts into the assembly workbook and a dated five-board quote.
+The [Lantern 65 guide](docs/media/physical-engineering/lantern-65/README.md) includes the offline
+tour and editable design files.
+
+For a live change, unzip the [interactive review](docs/media/physical-engineering/lantern-65/Lantern-65-review.zip)
+and open the extracted folder in Codex. Prepare the [CAD runtime](plugins/physical-engineering/references/assembly-designs.md#prepare-the-runtime-once)
+on Apple silicon macOS with Python 3.14. Try this prompt.
 
 ```text
-Use $engineer-subsystem to build Pip here. Show me the flight controller
-in KiCad, where it catches on the frame and how to install it. Then open
-the exploded view and let me turn a blade next to the eye board.
+Use $verify-engineering-design. Can we keep the flight controller if we
+raise the required gap to 0.70 mm? Measure Aircraft/components/frame.step
+against Flight-controller/assembly/Whoop-F405-A-mechanical.step. Translate
+the board (0, 0, 6) mm without rotating it. Show me the closest points.
 ```
+
+For a smaller bundled exercise, [build Pip](plugins/physical-engineering/references/pip/README.md)
+with KiCad 9.0.2. For CAD alone, try the
+[enclosure](plugins/physical-engineering/README.md#first-measurement).
 
 ## Copy-paste Codex prompts
 

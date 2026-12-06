@@ -9,6 +9,18 @@ export PE_PYTHON="$PE_RUNTIME/bin/python"
 npm run test:physical-engineering
 ```
 
+To rebuild the [Lantern 65 interactive review](../../docs/media/physical-engineering/lantern-65/README.md) and the adjacent `frame-comparison.svg`, use the same environment. The builder reads the pinned public design kit and presenter prompts. It requires no KiCad installation, web service or supplier account.
+
+```sh
+(
+  cd tests/physical-engineering
+  "$PE_PYTHON" -B -m support.lantern_review.build
+  "$PE_PYTHON" -B -m unittest integration.test_lantern_review
+)
+```
+
+Use `--output /tmp/Lantern-65-review.zip` to stage both files elsewhere. The master suite checks the published download against a fresh build, allowing for differences in how the CAD kernel samples curved edges. For a manual check, unzip, open `index.html`, separate the aircraft, follow the gyro return trace and compare the last frame at 0.50 and 0.70 mm. Select U2 and verify C1850418 against the included BOM.
+
 The master validates the installed package layout, metadata, local references and
 absence of generated/private files, runs every Node `*.test.mjs` file under
 `unit/`, `integration/` and `security/`, launches a cold copy's CLI, then runs all

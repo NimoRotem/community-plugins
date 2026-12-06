@@ -10,6 +10,7 @@ outside the package.
 
 | Review question | Run | Evidence to inspect |
 | --- | --- | --- |
+| Can a clean board still fail in its assembly? | [Change the Lantern 65 clearance](media/physical-engineering/lantern-65/Prompt-runbook.md#change-the-clearance-live). | Recheck the populated STEP at the installed height. Compare the gap and the material left around the screw pilot after the edit. |
 | Can another editor supply the geometry? | [Inspect independent STEP exports](../plugins/physical-engineering/references/step-examples.md) and [measure installed clearance](physical-engineering-enclosure-runbook.md). | Named solids, units, placement, nearest points and the original acceptance limit. Scope results to the supplied exports and model coverage. |
 | Does a supplier change affect assembly fit? | [Replace a handheld display](../plugins/physical-engineering/references/imported-assembly.md). | Part revision, specified thickness, failed gap and repeated check in the accepted assembly rebuild. |
 | Would an old analysis still appear current? | [Record a script, inputs and output](../plugins/physical-engineering/references/tool-exchange.md), then change an input. | The check must detect changed bytes. Review solver assumptions, execution and result validity separately. |

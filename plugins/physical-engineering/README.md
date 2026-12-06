@@ -2,21 +2,19 @@
 
 Design mechanical parts and circuit boards together in Codex. Start with a sketch, an existing assembly or a board revision. Keep the editable sources, measure how the parts fit and hand the next engineer a model they can inspect and rebuild.
 
-**[Install](#install)** · **[Build Pip](references/pip/README.md)** · **[Bring your own files](references/tool-exchange.md)**
+**[Install](#install)** · **[Watch Lantern 65](https://github.com/openai/community-plugins/pull/65#lantern-65)** · **[Build Pip](#try-pip-in-desktop)** · **[Bring your own files](references/tool-exchange.md)**
 
-## Meet Pip
+## Lantern 65
 
-Pip is a palm-sized quadcopter with two circuit boards. One gives it a smile and two LED eyes. The other reads a motion sensor and tells four motors how to keep it level.
+[![Lantern 65 with its guarded propellers and camera pod](https://raw.githubusercontent.com/openai/community-plugins/main/docs/media/physical-engineering/lantern-65/Lantern-65.png)](https://github.com/openai/community-plugins/pull/65#lantern-65)
 
-[![CAD render of Pip with mint guards, an orange hood and a smiling eye board](assets/pip.png)](references/pip/README.md)
+In [six minutes](https://github.com/user-attachments/assets/a34f76a0-504b-4072-9010-4bf037ca39a6), follow a quadcopter from four motor mounts to a quote for five flight controllers. Codex wires the gyro to the STM32F405 in KiCad and places the populated board into the frame. Four board corners and two resistors cut into the frame.
 
-[Build Pip in Codex](references/pip/README.md). Follow a gyro reading into the STM32F405 and trace a motor command across the four-layer KiCad board. Then try to install it. The screw holes line up perfectly, but the board catches on all four propeller guards.
+The first edit removes the overlap. Would you print it? The nose still has only **0.429 mm** of clearance against a **0.500 mm** requirement. A second cut opens the gap to **0.695 mm** while keeping the board unchanged.
 
-[![A section through the CAD model shows why the flight controller goes in from below](assets/pip-entry.svg)](references/pip/assembly.md)
+From the [film and downloads](https://github.com/openai/community-plugins/pull/65#lantern-65), download `Lantern-65-review.zip`, unzip it and open `index.html`. Pull the aircraft apart, trace the gyro signals and find the part in the November 2026 supplier files. Then try a live change. Raise the required gap to **0.70 mm** and ask Codex to revise the frame. The demo stopped before checkout. Physical fit and flight still need testing.
 
-Fit the board from below, follow its power leads to the eyes and [turn the front propeller](references/pip/README.md#watch-the-front-left-blade). The first blade position clears. The next few degrees show why the face needs to move back.
-
-The example includes editable CAD, both KiCad projects, an exploded viewer, a parts workbook and a [Betaflight target](references/pip/controller/firmware/README.md). The [bench guide](references/pip/bench.md) covers the checks that still need hardware. Pip has yet to fly.
+Use the [Lantern 65 guide](https://github.com/openai/community-plugins/blob/main/docs/media/physical-engineering/lantern-65/README.md) for the editable CAD, KiCad files and prompts to repeat the work.
 
 ## What you can do today
 
@@ -36,7 +34,13 @@ The plugin works directly with Python CAD and KiCad. For FreeCAD, Onshape, Altiu
 
 For a specific revision, a local checkout or shell commands, see [CLI installation and updates](references/compatibility.md#install-from-the-command-line).
 
+<a id="meet-pip"></a>
+
 ### Try Pip in Desktop
+
+For a shorter exercise, build **Pip** from the installed plugin. The controller’s mounting holes line up, but the guards block installation from above. Lift the board in from below, trace the two wires to the LED eyes and turn the blade next to them.
+
+[<img src="assets/pip.png" width="340" alt="Pip with its smiling LED board and mint propeller guards">](references/pip/README.md)
 
 The [Pip walkthrough](references/pip/README.md) uses the [CAD runtime](references/assembly-designs.md#prepare-the-runtime-once) on Apple silicon macOS with Python 3.14, uv and the **KiCad 9.0.2** app with its stock libraries. In a new project, try this prompt.
 
@@ -47,6 +51,8 @@ motor command. Can I get the populated board into the frame from
 above? Show me the interference, the fix and the exploded assembly.
 Then let me turn the front blade next to the little board with the eyes.
 ```
+
+Pip has its own [Betaflight target](references/pip/controller/firmware/README.md). Compiling it is optional. The [bench guide](references/pip/bench.md) covers the hardware checks still needed before flight.
 
 ### First measurement
 
@@ -102,7 +108,7 @@ See [how to take a design through review](references/product-workflow.md) and [h
 | [Two-piece gauge](references/new-assembly.md) | Write a complete assembly from an empty directory and measure a slot between two printable parts. |
 | [Indicator PCB](references/new-board/README.md) | Learn schematic wiring and routing on a single LED. |
 | [Sensor enclosure](references/assembly-designs.md) | Copy a working recipe with `assembly-init`, inspect the housing and board, and substitute your interfaces. |
-| [Lantern 65 film](https://github.com/openai/community-plugins/tree/main/docs/media/physical-engineering/lantern-65) | Follow a custom board from schematic to frame clearance and a supplier quote. The [Whoop 65 recipe](references/whoop-65.md) uses purchased board envelopes. The [tray exercise](references/session-guide.md) has its own inspection rules. |
+| [Whoop 65 assembly](references/whoop-65.md) | Fit purchased board envelopes into an airframe. The [tray exercise](references/session-guide.md) has its own inspection rules. |
 
 For new single-part studies, `init` now defaults to `mechanical-part`. Select `--profile drone-module` explicitly for the tray exercise. For a new multi-part product, use the [general assembly recipe](references/assembly-designs.md). Existing studies retain their saved profile.
 
