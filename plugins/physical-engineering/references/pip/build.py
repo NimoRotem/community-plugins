@@ -4,8 +4,11 @@ import argparse
 import itertools
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import build123d as bd
@@ -94,10 +97,7 @@ def check(out):
     return results
 
 
-def checked_release(release, name):
-    """Only consume the saved revision, even if a live KiCad project is open."""
-    manifest = release / "manifest.json"
-    record = json.loads(manifest.read_text(encoding="utf-8"))
+def validate_manifest(record, name):
     clean = {
         "erc": {"violations": 0},
         "drc": {"violations": 0, "unconnected_items": 0, "schematic_parity": 0},
@@ -109,32 +109,57 @@ def checked_release(release, name):
         record.get("checks"),
     ) != ("export", name + ".kicad_pro", "pass", clean):
         raise ValueError(f"Expected a checked KiCad export for {name}")
-    for file in (
-        "board.step",
-        "bom.csv",
-        "placements.csv",
-        f"gerbers/{name}-F_Cu.gbr",
-        "fabrication.zip",
-    ):
-        if record.get("sha256", {}).get(file) != digest(release / file):
-            raise ValueError(
-                f"{file} differs from the KiCad export. Re-export the board and parts together."
-            )
-    return {
-        "manifest_sha256": digest(manifest),
-        "board_sha256": digest(release / "board.step"),
-        "sources": record["source_sha256"],
-    }
+
+
+@contextmanager
+def checked_release(release, name):
+    """Read geometry, copper and parts from the same verified KiCad revision."""
+    with tempfile.TemporaryDirectory(prefix="pip-board-") as tmp:
+        saved = Path(tmp)
+        (saved / "gerbers").mkdir()
+        manifest = shutil.copyfile(release / "manifest.json", saved / "manifest.json")
+        record = json.loads(manifest.read_text(encoding="utf-8"))
+        validate_manifest(record, name)
+        hashes = {"manifest.json": digest(manifest)}
+        for file in (
+            "board.step",
+            "bom.csv",
+            "placements.csv",
+            f"gerbers/{name}-F_Cu.gbr",
+            "fabrication.zip",
+        ):
+            copy = shutil.copyfile(release / file, saved / file)
+            hashes[file] = digest(copy)
+            if record.get("sha256", {}).get(file) != hashes[file]:
+                raise ValueError(
+                    f"{file} differs from the KiCad export. Re-export the board and parts together."
+                )
+        yield (
+            saved,
+            {
+                "manifest_sha256": hashes["manifest.json"],
+                "board_sha256": hashes["board.step"],
+                "sources": record["source_sha256"],
+            },
+        )
+        # The walkthrough presents the live exports alongside the model.
+        for file, expected in hashes.items():
+            if digest(release / file) != expected:
+                raise ValueError(
+                    f"{release / file} changed during the build. Rebuild from one export."
+                )
 
 
 def build(eyes, controller, out):
-    boards = {
-        "eyes": checked_release(eyes, "eyes"),
-        "controller": checked_release(controller, "pip-fc"),
-    }
-    airframe.build(eyes / "board.step", out, controller / "board.step")
-    count = static_assembly(out / "assembly.step")
-    results = check(out)
+    with (
+        checked_release(eyes, "eyes") as (eye_copy, eye_record),
+        checked_release(controller, "pip-fc") as (fc_copy, fc_record),
+    ):
+        airframe.build(eye_copy / "board.step", out, fc_copy / "board.step")
+        count = static_assembly(out / "assembly.step")
+        results = check(out)
+        parts.write(eye_copy, fc_copy, out)
+        build_viewers(out)
     passed = all(
         s["status"] == "pass"
         for key, s in results.items()
@@ -145,13 +170,22 @@ def build(eyes, controller, out):
         {
             "final_clearance": "pass" if passed else "fail",
             "installed_solids": count,
-            "boards": boards,
+            "boards": {"eyes": eye_record, "controller": fc_record},
             "mounts_sha256": digest(out / "mounts.json"),
             "assembly_sha256": digest(out / "assembly.step"),
             "checks": results,
         },
     )
-    parts.write(eyes, controller, out)
+    if not passed:
+        raise SystemExit(
+            "Final rotor clearance failed. Inspect clearance.json and revise the design."
+        )
+    print(
+        f"Final clearances passed. Turn the blade in {out / 'turn.html'} or open {out / 'viewer.html'}"
+    )
+
+
+def build_viewers(out):
     offsets = {
         "hood": 1.55,
         "eyes": 1.05,
@@ -187,13 +221,6 @@ def build(eyes, controller, out):
         check=True,
     )
     motion.build(out, SCRIPTS.parent / "references/pip/turn.template.html")
-    if not passed:
-        raise SystemExit(
-            "Final rotor clearance failed. Inspect clearance.json and revise the design."
-        )
-    print(
-        f"Final clearances passed. Turn the blade in {out / 'turn.html'} or open {out / 'viewer.html'}"
-    )
 
 
 if __name__ == "__main__":

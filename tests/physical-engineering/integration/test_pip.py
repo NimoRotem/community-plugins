@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -12,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import build123d as bd
@@ -36,6 +38,79 @@ def digest(path):
 def rows(path):
     with path.open(encoding="utf-8-sig", newline="") as stream:
         return list(csv.DictReader(stream))
+
+
+class ReleaseConsistency(unittest.TestCase):
+    def release(self, folder, name):
+        (folder / "gerbers").mkdir(parents=True)
+        files = [
+            "board.step",
+            "bom.csv",
+            "placements.csv",
+            "fabrication.zip",
+            f"gerbers/{name}-F_Cu.gbr",
+        ]
+        for file in files:
+            (folder / file).write_bytes(b"original")
+        manifest = {
+            "command": "export",
+            "project": name + ".kicad_pro",
+            "status": "pass",
+            "checks": {
+                "erc": {"violations": 0},
+                "drc": {"violations": 0, "unconnected_items": 0, "schematic_parity": 0},
+            },
+            "source_sha256": {},
+            "sha256": {file: digest(folder / file) for file in files},
+        }
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+
+    def test_exports_replaced_between_validation_and_use(self):
+        # Replace inputs exactly when CAD starts, without scheduling a racing process.
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sys, "path", sys.path.copy()):
+            root = Path(tmp)
+            eyes, fc = root / "eyes", root / "fc"
+            self.release(eyes, "eyes")
+            self.release(fc, "pip-fc")
+            spec = importlib.util.spec_from_file_location(
+                "pip_build", PLUGIN / "references/pip/build.py"
+            )
+            pip = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(pip)
+
+            def geometry(eye_step, out, fc_step):
+                (eyes / "board.step").write_bytes(b"replacement")
+                (fc / "bom.csv").write_bytes(b"replacement")
+                out.mkdir()
+                shutil.copyfile(eye_step, out / "assembly.step")
+                (out / "mounts.json").write_text("{}")
+
+            def workbook(eye_dir, fc_dir, out):
+                shutil.copyfile(fc_dir / "bom.csv", out / "bom.csv")
+                if out.name == "restored":
+                    # Hashing the live files only at the start and end misses this swap.
+                    (eyes / "board.step").write_bytes(b"original")
+                    (fc / "bom.csv").write_bytes(b"original")
+
+            with (
+                patch.object(pip.airframe, "build", geometry),
+                patch.object(pip.parts, "write", workbook),
+                patch.object(pip, "static_assembly", return_value=1),
+                patch.object(pip, "check", return_value={}),
+                patch.object(pip, "build_viewers"),
+            ):
+                out = root / "restored"
+                pip.build(eyes, fc, out)
+                self.assertEqual((out / "assembly.step").read_bytes(), b"original")
+                self.assertEqual((out / "bom.csv").read_bytes(), b"original")
+                self.assertEqual(
+                    read(out / "clearance.json")["boards"]["eyes"]["board_sha256"],
+                    digest(eyes / "board.step"),
+                )
+                out = root / "changed"
+                with self.assertRaisesRegex(ValueError, "changed during the build"):
+                    pip.build(eyes, fc, out)
+                self.assertFalse((out / "clearance.json").exists())
 
 
 class FirmwarePins(unittest.TestCase):

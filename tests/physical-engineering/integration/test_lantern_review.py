@@ -64,6 +64,23 @@ def section(data):
 
 
 class LanternReview(unittest.TestCase):
+    def test_standalone_review_preserves_source_licenses_and_credits(self):
+        with (
+            ZipFile(build.MEDIA / "Lantern-65-design-kit.zip") as kit,
+            ZipFile(build.MEDIA / "Lantern-65-review.zip") as review,
+        ):
+            credits = review.read(f"{ROOT}/CREDITS.txt").decode()
+            for name in (
+                "Aircraft/source/LICENSE",
+                "Aircraft/source/THIRD_PARTY_NOTICES.md",
+                "Flight-controller/licenses/README.md",
+                "Flight-controller/licenses/kicad-library-exception.txt",
+                "Flight-controller/licenses/kicad-packages-3d.txt",
+            ):
+                with self.subTest(name=name):
+                    self.assertIn(name, credits)
+                    self.assertEqual(review.read(f"{ROOT}/{name}"), kit.read(f"Lantern-65/{name}"))
+
     def contents(self, archive):
         names = archive.namelist()
         self.assertEqual(len(names), len(set(names)))

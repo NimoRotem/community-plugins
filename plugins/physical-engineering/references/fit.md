@@ -26,6 +26,8 @@ python3 "$PE_PLUGIN/scripts/engineering.py" assembly-fit housing.step populated.
   --translate-mm 0 0 6 --rotate-deg 0 0 0 --min-mm 0.5
 ```
 
+The command measures private copies of both exports. Before it saves the result, it compares the original files with the copies it measured. If either differs, repeat the check on the intended pair of revisions.
+
 ## Read the result
 
 Open **fit.step** to confirm placement. In **fit.json**, check the source hashes and pose. The reported clearance is the **shortest three-dimensional distance** across all solid pairs between the files. A sidewall may set that distance even if you were interested in height above a chip. For a directional requirement, measure the specified faces along the drawing axis and over the relevant area.

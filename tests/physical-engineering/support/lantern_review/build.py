@@ -21,6 +21,8 @@ INCLUDE = (
     "Aircraft/assembly.step",
     "Aircraft/components/F405.step",
     "Aircraft/components/frame.step",
+    "Aircraft/source/LICENSE",
+    "Aircraft/source/THIRD_PARTY_NOTICES.md",
     "Aircraft/source/design/geometry/aero_frame.py",
     "Aircraft/print/*.stl",
     "Aircraft/bom.csv",
@@ -111,6 +113,7 @@ def review(kit: Path, dest: Path):
             target = dest / file.relative_to(kit)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, target)
+    shutil.copyfile(HERE / "CREDITS.txt", dest / "CREDITS.txt")
     shutil.copyfile(kit / "Aircraft/preview.png", views / "preview.png")
     shutil.copyfile(kit / "Flight-controller/evidence/render/board-top.png", views / "board.png")
     shutil.copyfile(MEDIA / "JLCPCB-cart-quote.png", views / "quote.png")

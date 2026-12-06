@@ -257,9 +257,20 @@ def fit(fixed, moving, output, runtime, settings):
         stage.mkdir()
         config = Path(tmp) / 'settings.json'
         write_json(config, settings)
+        # Import and hash private copies. An editor can swap an export during
+        # the kernel read and restore it before a final checksum comparison.
+        sources = {'fixed': fixed, 'moving': moving}
+        copies = {}
+        for role, source in sources.items():
+            folder = Path(tmp) / role
+            folder.mkdir()
+            copies[role] = shutil.copyfile(source, folder / source.name)
         run_stage(runtime, PACKAGE / 'scripts/assembly_fit.py', stage, environment(Path(tmp) / 'state'),
-                  fixed, moving, config)
+                  copies['fixed'], copies['moving'], config)
         report = read_json(stage / 'fit.json')
+        for role, source in sources.items():
+            if digest(source) != report['inputs'][role]['sha256']:
+                raise Refused(f'{role} STEP input changed during measurement. Rerun with the current exports.')
         check_destination(output)
         stage.rename(output)
     return {**report['summary'], 'report': str(output / 'fit.json'), 'preview': str(output / 'fit.step')}

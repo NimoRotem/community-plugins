@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import build123d as bd
@@ -14,6 +15,7 @@ import build123d as bd
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / 'plugins/physical-engineering/scripts'
 sys.path.insert(0, str(SCRIPTS))
+import assembly
 import assembly_fit
 import verify_assembly
 
@@ -90,6 +92,55 @@ class AssemblyFit(unittest.TestCase):
         result = self.inventory(self.fixed, 1)
         self.assertEqual(result['status'], 'refused')
         self.assertIn('fixed.step', result['reason'])
+
+    def test_fit_evidence_follows_measured_bytes_during_reexport(self):
+        # Both tools may export the same basename. The installed pair overlaps,
+        # but briefly replacing one export with a distant part would give a pass.
+        other = self.root / 'other'
+        other.mkdir()
+        moving = other / self.fixed.name
+        bd.export_step(bd.Box(4, 4, 4), self.fixed)
+        bd.export_step(bd.Box(2, 2, 2), moving)
+        replacement = self.root / 'replacement.step'
+        bd.export_step(bd.Pos(0, 0, 10) * bd.Box(2, 2, 2), replacement)
+        original = moving.read_bytes()
+        load = bd.import_step
+
+        def reexport(path):
+            # Restore the original before hashing. Comparing just before
+            # and after the run misses this temporary replacement.
+            moving.write_bytes(replacement.read_bytes())
+            try:
+                return load(path)
+            finally:
+                moving.write_bytes(original)
+
+        def run_in_process(runtime, script, stage, env, fixed, mobile, config):
+            with patch.object(sys, 'argv', [script, stage, fixed, mobile, config]):
+                assembly_fit.main()
+
+        runtime = Path(os.environ.get('PE_RUNTIME', sys.prefix))
+        out = self.root / 'out'
+        with patch.object(assembly, 'run_stage', run_in_process), patch.object(bd, 'import_step', reexport):
+            result = assembly.fit(self.fixed, moving, out, runtime, dict(min_mm=1))
+        self.assertEqual(result['status'], 'fail')
+        report = json.loads((out / 'fit.json').read_text())
+        self.assertEqual(report['inputs'], {
+            'fixed': dict(file=self.fixed.name, sha256=hashlib.sha256(self.fixed.read_bytes()).hexdigest()),
+            'moving': dict(file=moving.name, sha256=hashlib.sha256(original).hexdigest()),
+        })
+        self.assertAlmostEqual(report['summary']['pairwise_overlap_mm3'], 8)
+        self.assertEqual({p.name for p in out.iterdir()}, {'fit.json', 'fit.step', 'interference.step'})
+
+        def replace_after_measurement(*args):
+            run_in_process(*args)
+            self.fixed.write_bytes(replacement.read_bytes())
+
+        refused = self.root / 'changed'
+        with patch.object(assembly, 'run_stage', replace_after_measurement):
+            with self.assertRaisesRegex(ValueError, 'fixed STEP input changed'):
+                assembly.fit(self.fixed, moving, refused, runtime, dict(min_mm=1))
+        self.assertFalse(refused.exists())
 
     def test_contact_containment_and_transformed_clearance(self):
         bd.export_step(bd.Box(8, 10, 12), self.fixed)
