@@ -1,6 +1,6 @@
 # Check Isaac Sim on an RTX workstation
 
-**Preview targeting Isaac Sim 6.2.** Native PhysX and RTX camera qualification on Brev is pending. Reopening a USD file checks scene composition. Only a run in Isaac Sim can verify this diagnostic.
+**Tested on Brev** with the NVIDIA Isaac Sim 6.2.0 Linux container (build `release.52805.02189a84.gl`), one RTX A6000 and driver 595.91.07. CPU PhysX passed both force cases. The RTX camera observed the marker move from about (90, 109) to (166, 109) pixels in 0.240 s. This checks a known scene on one configuration. Verify each project separately.
 
 ## Choose the host
 
@@ -24,7 +24,7 @@ timeout -k 30s 600s "$PE_ISAAC_PYTHON" "$probe" --camera --out "$run/camera" > "
 Check both process exits and each fresh `result.json`. Keep the logs on failure. A timeout, missing dependency, missing result or unexpected backend leaves the corresponding check open.
 
 - **Physics.** The [probe](../../tools/probe_isaac.py) uses CPU PhysX with a free 0.2 kg body, no gravity or damping, and a center of mass at X = 0.02 m. A 1 N force along world +Z at X = 0.07 m for 1 ms should yield +0.005 m/s at the center and −0.025 rad/s around Y. Repeating at X = 0.02 m should keep the translation and eliminate rotation. Check all components within 0.00001 in the stated units. Verify the loaded placement, mass, inertia and elapsed physics time before investigating the force.
-- **Camera.** The second invocation repeats physics and adds an overhead [RTX camera](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/sensors/isaacsim_sensors_camera.html). Inspect both PNGs. The red marker should stay above center and travel from left to right. Check frame times and body positions in the report. Rendering waits at each sampled physics pose. A failed camera check leaves numerical evidence separate under `physics_status`. Check the driver, renderer, camera axes, exposure and annotator output before retrying.
+- **Camera.** The second invocation repeats physics and adds an overhead [RTX camera](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/sensors/isaacsim_sensors_camera.html). Inspect both PNGs. The red marker should stay above center and travel from left to right. Check frame times and body positions in the report. Rendering waits at each sampled physics pose. A failed camera check leaves numerical evidence separate under `physics_status`. If the frames contain only a background, check the field of view. The 6.2 experimental setter multiplies focal length by ten when writing USD. The probe sets 2.4 to produce a focal length of 24 against a 20.955 aperture. Also check the camera axes, exposure and annotator output.
 
 ## Return a project run
 

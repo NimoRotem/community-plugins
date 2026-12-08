@@ -71,9 +71,13 @@ class SimulationProbes(unittest.TestCase):
         self.assertEqual(data['physics_status'], 'passed')
         self.assertEqual(data['camera']['status'], 'passed')
         left, right = data['camera']['frames']
-        self.assertLess(left['time_s'], right['time_s'])
-        self.assertLess(left['marker_px'][0], 128)
-        self.assertGreater(right['marker_px'][0], 128)
+        self.assertAlmostEqual(right['time_s'] - left['time_s'], 0.240, delta=1e-6)
+        # Project a marker 0.94 m below the lens onto the 256 px square image.
+        # Allow a few pixels for the finite sphere, shading and rasterization.
+        scale = 256 * 24 / (20.955 * 0.94)
+        for frame, x in ((left, -0.119), (right, 0.121)):
+            self.assertAlmostEqual(frame['body_x_m'], x, delta=1e-4)
+            self.check_vector(frame['marker_px'], [128 + scale * x, 128 - scale * 0.06], 4)
         frames = []
         for i, frame in enumerate((left, right)):
             self.assertEqual(frame['path'], f'frame-{i}.png')

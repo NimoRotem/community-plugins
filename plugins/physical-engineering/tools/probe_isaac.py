@@ -95,7 +95,9 @@ def camera(out, body, scene, frames):
     marker.CreateDisplayColorAttr([(1.0, 0.001, 0.001)])
     UsdLux.DomeLight.Define(scene, "/Light").CreateIntensityAttr(1000.0)
     cam = RtxCamera("/Camera", translations=[0, 0, 1], orientations=[1, 0, 0, 0], tick_rate=0.0)
-    cam.camera.set_focal_lengths(24.0)
+    # Isaac Sim 6.2 converts this value to tenths of a stage unit in USD.
+    # A focal length of 24 against the 20.955 aperture keeps both poses in view.
+    cam.camera.set_focal_lengths(2.4)
     cam.camera.set_clipping_ranges(0.01, 10.0)
     sensor = CameraSensor(cam, resolution=(256, 256), annotators=["rgb"])
 
