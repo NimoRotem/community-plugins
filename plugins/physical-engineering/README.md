@@ -1,6 +1,6 @@
 # Physical Engineering for Codex
 
-Design mechanical parts and circuit boards together in Codex. Start with a sketch, an existing assembly or a board revision. Keep the editable sources, measure how the parts fit and hand the next engineer a model they can inspect and rebuild.
+Design mechanical parts and circuit boards together in Codex. Check how a design behaves in simulation and trace results back to the parts that matter. Start with a sketch, an existing assembly or a board revision. Keep the editable sources, measure how the parts fit and hand the next engineer a model they can inspect and rebuild.
 
 **[Install](#install)** · **[Watch Lantern 65](https://github.com/openai/community-plugins/pull/65#lantern-65)** · **[Build Pip](#try-pip-in-desktop)** · **[Bring your own files](references/tool-exchange.md)**
 
@@ -23,9 +23,11 @@ Use the [Lantern 65 guide](https://github.com/openai/community-plugins/blob/main
 | [Design a part](references/custom-part.md) or [build an assembly](references/new-assembly.md) | Editable Python CAD, STEP solids, printable meshes and measurements against your requirements. |
 | [Design or revise a KiCad board](references/circuit-authoring.md) | Schematic wiring, specified copper routes, native checks and [fabrication exports](references/board-design.md) with a populated model. |
 | [Check the fit](references/fit.md) | Align solids from different tools. Measure gaps, inspect the exact overlap and allow for moving parts. |
+| [Run or review a simulation](references/simulation.md) | Editable project code, native measurements and a decision tied to the tested revision. |
+| [Trace a change](references/tool-exchange.md#trace-a-change-through-the-project) | Find downstream checks that need review, even before an export changes. |
 | [Prepare a handoff](references/assembly-designs.md) | Rebuild a design with its sources, exploded viewer, bill of materials (BOM) and checks. |
 
-The plugin works directly with Python CAD and KiCad. For FreeCAD, Onshape, Altium Designer and similar editors, bring [STEP exports](references/step-examples.md) and keep native edits in the original project. You can attach existing reports, parts tables and revision records as local files. The [tool guide](references/tool-exchange.md) explains those handoffs. Dedicated simulation, PLM, supplier and custom analysis integrations are outside this release.
+The plugin works directly with Python CAD and KiCad. For FreeCAD, Onshape, Altium Designer and similar editors, bring [STEP exports](references/step-examples.md) and keep native edits in the original project. You can attach existing reports, parts tables and revision records as local files. The [tool guide](references/tool-exchange.md) explains those handoffs. Keep PLM and supplier work in the owning systems.
 
 ## Install
 
@@ -66,6 +68,16 @@ the lid? Measure both positions, keep the original and show me the gap.
 ```
 
 Expect **6.20 mm** originally and **5.70 mm** after the move. Only the original meets the requirement.
+
+### Can a technician still insert the plug?
+
+Start with the [indicator board and cover](references/indicator-enclosure.md). Give Codex the saved board, populated export, placements, cover and plug envelope. Then try this [handoff](references/handoffs.md).
+
+> J1 moved. Which results need review? Keep the old cover and show me where insertion stops. Revise the opening, check the motion again and return the measured clearance and evidence to electrical. We need at least 0.50 mm. Leave enough for another engineer to repeat the check.
+
+Use CAD to measure clearance and a motion study to test the insertion path. If only the acceptance limit changes, rescore the saved measurement. If the placement changes, refresh the export and revisit the affected geometry and motion.
+
+The [MuJoCo diagnostic](references/simulation/mujoco.md) was exercised with 3.8.0. The [Isaac Sim 6.2 diagnostic](references/simulation/isaac-sim.md) is experimental and awaits native physics and camera validation on Brev. Both runtimes are optional. You can use an existing solver project, review a supplied report or prepare a run for another machine.
 
 ## Try it on your project
 
@@ -117,6 +129,8 @@ For new single-part studies, `init` now defaults to `mechanical-part`. Select `-
 ## Permissions
 
 The plugin reads and writes local project, runtime and delivery files. CAD setup downloads pinned dependencies. Builds execute Python, native tools and reviewed project code. Inspect received source, shell scripts, libraries and executables before running them. The CAD backend uses local state and disables upstream telemetry. Codex still uses the model provider and policies configured by its host.
+
+The impact tool reads local records and their named files. The diagnostics run in separately installed environments and write to a new directory you select. Review runtime licenses, caches, network access and any external assets before launch. These helpers do not provision hosts or transfer projects. Obtain permission before using remote compute or sharing files.
 
 If an assembly recipe contains `inputs/`, review that directory and set `"include_inputs": true` in `assembly.json` to package it. Review the delivery before sharing it. Editable sources, analysis inputs, native board files, supplier terms, logs and viewer links can contain sensitive information. Treat viewer URL tokens as credentials. A quote request is prepared locally. Get approval before disclosure and separate approval before purchase or release.
 

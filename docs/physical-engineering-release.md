@@ -22,6 +22,14 @@ to check the scope of each claim. For example, a successful fit using an
 Onshape export says nothing about writing to the source document. Record the
 exporting tool and revision. Cite a native run separately if claiming one.
 
+## Simulation and handoff checks
+
+Use the [qualification brief](../tests/physical-engineering/support/simulation/qualification.md) with a sparse installation. Record the commit, host, versions, skips and any manual corrections. Check an existing study and run ordinary CAD and board work with both solver settings unset.
+
+- Check MuJoCo and Isaac Sim separately against the analytic force cases. Require native PhysX state and inspect both timestamped RTX images on Brev before claiming Isaac Sim qualification. Keep the change in draft while that evidence is missing.
+- Follow a moved connector from a verified board through the affected CAD and motion results. Require blocked and clear runs, an independent replay and a limit-only change that reuses the trace.
+- Withhold a solver and remove a required asset in separate trials. Check that each open requirement remains visible. Review a supplied static analysis without introducing a dynamics runtime.
+
 ## Upgrade checks
 
 - Run [Pip](physical-engineering-demo-runbook.md) from an empty folder.

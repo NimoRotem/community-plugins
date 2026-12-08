@@ -76,7 +76,9 @@ try {
     "assets/pip-fc.png", "assets/pip-entry.svg", "assets/pip.png", "assets/pip-board.png", "assets/pip-clearance.svg",
     "references/indicator-enclosure.md", "assets/connector-access.svg",
     "references/product-workflow.md", "references/board-design.md", "references/circuit-authoring.md",
-    "references/fit.md", "references/procurement.md",
+    "references/fit.md", "references/procurement.md", "references/handoffs.md",
+    "references/simulation.md", "references/simulation/mujoco.md", "references/simulation/isaac-sim.md",
+    "tools/impact.py", "tools/probe_mujoco.py", "tools/probe_isaac.py",
     "fixtures/drone-module/requirements.json", "fixtures/sensor-plate/requirements.json",
     "scripts/verify_mechanical.py", "scripts/compare_geometry.py", "references/custom-part.md", "references/drone-brief.md",
     "references/brief-template.md", "references/compatibility.md", "references/session-guide.md",
@@ -150,6 +152,9 @@ try {
     fs.cpSync(plugin, copied, { recursive: true });
     run(python, [path.join(copied, "scripts/engineering.py"), "--help"], { cwd: cold });
     run(python, ["-S", path.join(copied, "scripts/exchange.py"), "--help"], { cwd: cold });
+    for (const tool of ["impact", "probe_mujoco", "probe_isaac"]) {
+      run(python, ["-I", "-S", path.join(copied, "tools", tool + ".py"), "--help"], { cwd: cold });
+    }
     run(python, ["-I", "-S", "-c",
       "import runpy, sys; sys.path.insert(0, sys.argv[1]); runpy.run_path(sys.argv[1] + '/engineering.py'); import cad_backend",
       path.join(copied, "scripts")], { cwd: cold });

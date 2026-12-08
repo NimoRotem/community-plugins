@@ -34,6 +34,21 @@ reproduction with independent CAD state. That automated reproduction uses the
 prepared test runtime. It does not establish a fresh dependency installation or
 prove that an installed Codex session loaded the skills and CAD tools.
 
+## Simulation and revision handoffs
+
+The master checks revision impact, relocated evidence, scoring and missing runtimes without installing any solver. To exercise native diagnostics, export the absolute path of one or both separate interpreters before running `npm run test:physical-engineering`.
+
+- Set `PE_MUJOCO_PYTHON` to the [MuJoCo environment](../../plugins/physical-engineering/references/simulation/mujoco.md) executable.
+- On an approved RTX host, set `PE_ISAAC_PYTHON` to the [Isaac Sim launcher](../../plugins/physical-engineering/references/simulation/isaac-sim.md). The test starts headless Kit, exercises PhysX and checks two rendered frames. Allow up to ten minutes.
+
+An unset variable skips that native test. A failed invocation with a configured launcher fails the test. On a solver host without the CAD environment, run just these checks from the repository root with Python 3.10 or later.
+
+```sh
+python3 -B -m unittest discover -s tests/physical-engineering/integration -p test_simulation_probes.py -v
+```
+
+For persistent logs and images, use the diagnostic commands in the linked guides with new output directories. Record exits and inspect the measured vectors and frames. Follow the [clean-session qualification](support/simulation/qualification.md) to test an actual project and a second recipient.
+
 ## Pip, the CAD and PCB walkthrough
 
 The native macOS pass runs the [published commands](../../plugins/physical-engineering/references/pip/README.md)

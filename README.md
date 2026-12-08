@@ -115,7 +115,7 @@ are picked up.
 | [Local Review Workbench](plugins/local-review-workbench/README.md) | Explain a change, guide human review, and validate findings from bounded local review passes. Skills-only preview. | [Guide](plugins/local-review-workbench/README.md) |
 | [React Native to SwiftUI](plugins/react-native-to-swiftui/README.md)           | Plan a bounded React Native/Expo feature migration, then port one explicitly approved slice with deterministic SwiftUI parity checks. | [Guide](plugins/react-native-to-swiftui/README.md) |
 | [Autodesk Fusion](plugins/autodesk-fusion/README.md) | Connect typed CAD/CAM operations, scoped Autodesk data, reviewed cloud recipes and engineering evidence; live qualification required. | [Guide](plugins/autodesk-fusion/README.md) |
-| [Physical Engineering](plugins/physical-engineering/README.md) | Design CAD parts and KiCad boards together. Measure moving clearances, inspect collisions and rebuild assemblies. | [Watch Lantern 65](https://github.com/openai/community-plugins/pull/65#lantern-65) · [Tour and design files](docs/media/physical-engineering/lantern-65/README.md) · [Examples](docs/media/physical-engineering/README.md) |
+| [Physical Engineering](plugins/physical-engineering/README.md) | Design parts and KiCad boards together. Check fit, run simulations and trace which results a revision affects. | [Watch Lantern 65](https://github.com/openai/community-plugins/pull/65#lantern-65) · [Tour and design files](docs/media/physical-engineering/lantern-65/README.md) · [Examples](docs/media/physical-engineering/README.md) |
 | [PCBA Engineering](plugins/pcba-engineering/README.md) | Reconcile assembly data, apply bounded revisions, and independently verify an offline PCBA handoff. | [Guide](plugins/pcba-engineering/README.md) · [2:27 demo](docs/media/pcba-engineering/README.md) |
 
 Grafana Observability requires Codex and Node.js 22.19 or newer. Its manifest
@@ -161,10 +161,11 @@ independent qualification; installation grants none of these.
 Use $setup-autodesk-fusion to check the synthetic fixture and explain the available connection modes. Do not connect to Autodesk or change a real model.
 ```
 
-Physical Engineering connects mechanical CAD and KiCad. Put a populated
-board into an assembly, measure interference and revise either design. You
-can also bring STEP exports from FreeCAD, Onshape, Altium Designer and
-other editors.
+Physical Engineering connects mechanical CAD, KiCad and simulation. Put a
+populated board into an assembly, measure interference and revise either design.
+When a connector moves, [trace the affected checks](plugins/physical-engineering/references/handoffs.md)
+and return the measurements to the board designer. You can also bring STEP
+exports from FreeCAD, Onshape, Altium Designer and other editors.
 
 [Watch Lantern 65 in six minutes](https://github.com/openai/community-plugins/pull/65#lantern-65).
 Follow a flight controller from the schematic into a quadcopter frame.
