@@ -34,6 +34,12 @@ Use the [placement extract](../../../../plugins/physical-engineering/references/
 
 ## Change the recovery requirement
 
+| MuJoCo 3.8 at 4.320 s | Isaac Sim 6.2 at 4.320 s |
+| --- | --- |
+| [![MuJoCo view of the Studio aircraft with its orange canopy and populated controller](mujoco.png)](mujoco.png) | [![Isaac Sim RTX view of the same Studio assembly](isaac-sim.png)](isaac-sim.png) |
+
+Both cameras move with the aircraft. MuJoCo rendered a saved pose from its own flight. Isaac Sim rendered its live state at the same elapsed time. Use these views to inspect the assembly and the [motion samples](../../../../plugins/physical-engineering/references/lantern-65-studio/motion.csv) to measure recovery.
+
 ```text
 Use the installed Lantern 65 Studio motion.csv. Check every millisecond
 from 4 through 8 seconds. Plot both errors, mark the end of the pulse at
