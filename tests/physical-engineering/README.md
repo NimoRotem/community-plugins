@@ -9,7 +9,9 @@ export PE_PYTHON="$PE_RUNTIME/bin/python"
 npm run test:physical-engineering
 ```
 
-To rebuild the [Lantern 65 interactive review](../../docs/media/physical-engineering/lantern-65/README.md) and the adjacent `frame-comparison.svg`, use the same environment. The builder reads the pinned public design kit and presenter prompts. It requires no KiCad installation, web service or supplier account.
+The [Lantern 65 Studio exercise](../../docs/media/physical-engineering/lantern-65-studio/README.md) uses the December 7 Rev A design. The suite measures three actual laminates against the frame and rescores both sets of recorded motion measurements. Solver diagnostics remain separate from these offline checks.
+
+To rebuild the [archived November Lantern 65 interactive review](../../docs/media/physical-engineering/lantern-65/README.md) and the adjacent `frame-comparison.svg`, use the same environment. The builder reads the pinned public design kit and presenter prompts. It requires no KiCad installation, web service or supplier account.
 
 ```sh
 (

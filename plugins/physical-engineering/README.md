@@ -2,19 +2,22 @@
 
 Design mechanical parts and circuit boards together in Codex. Check how a design behaves in simulation and trace results back to the parts that matter. Start with a sketch, an existing assembly or a board revision. Keep the editable sources, measure how the parts fit and hand the next engineer a model they can inspect and rebuild.
 
-**[Install](#install)** · **[Watch Lantern 65](https://github.com/openai/community-plugins/pull/65#lantern-65)** · **[Build Pip](#try-pip-in-desktop)** · **[Bring your own files](references/tool-exchange.md)**
+**[Install](#install)** · **[Try Lantern 65 Studio](references/lantern-65-studio/README.md)** · **[Build Pip](#try-pip-in-desktop)** · **[Bring your own files](references/tool-exchange.md)**
 
-## Lantern 65
+## Lantern 65 Studio
 
-[![Lantern 65 with its guarded propellers and camera pod](https://raw.githubusercontent.com/openai/community-plugins/main/docs/media/physical-engineering/lantern-65/Lantern-65.png)](https://github.com/openai/community-plugins/pull/65#lantern-65)
+[![Lantern 65 Studio with the four guards, populated controller and orange camera canopy](assets/lantern-65-studio.jpg)](references/lantern-65-studio/README.md)
 
-In [six minutes](https://github.com/user-attachments/assets/a34f76a0-504b-4072-9010-4bf037ca39a6), follow a quadcopter from four motor mounts to a quote for five flight controllers. Codex wires the gyro to the STM32F405 in KiCad and places the populated board into the frame. Four board corners and two resistors cut into the frame.
+**All four mounting holes line up. Will the board fit?** In the December 7 design, the square board cuts into eight places on the frame. Rounding the corners leaves just **0.558 mm**. The released board clears the frame by **1.600 mm**. The closest print is now the camera deck.
 
-The first edit removes the overlap. Would you print it? The nose still has only **0.429 mm** of clearance against a **0.500 mm** requirement. A second cut opens the gap to **0.695 mm** while keeping the board unchanged.
+[Follow the Studio walkthrough](references/lantern-65-studio/README.md). Find the gyro among 46 placements, map a motor command to the correct corner, then compare the same disturbance in MuJoCo and Isaac Sim. The installed example includes the motion measurements. Try a 0.90-second recovery deadline and see whether either model still passes.
 
-From the [film and downloads](https://github.com/openai/community-plugins/pull/65#lantern-65), download `Lantern-65-review.zip`, unzip it and open `index.html`. Pull the aircraft apart, trace the gyro signals and find the part in the November 2026 supplier files. Then try a live change. Raise the required gap to **0.70 mm** and ask Codex to revise the frame. The demo stopped before checkout. Physical fit and flight still need testing.
-
-Use the [Lantern 65 guide](https://github.com/openai/community-plugins/blob/main/docs/media/physical-engineering/lantern-65/README.md) for the editable CAD, KiCad files and prompts to repeat the work.
+```text
+Use $verify-engineering-design to walk me through Lantern 65 Studio.
+Which outline survives a 0.60 mm frame clearance? Plot the included
+motion data and tell me when both models recover. Show which results
+we can reuse if only the requirement changes.
+```
 
 ## What you can do today
 

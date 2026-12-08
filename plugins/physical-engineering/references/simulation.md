@@ -2,6 +2,8 @@
 
 Start with the [decision and interface](handoffs.md). Record the baseline, proposed change, operating conditions, quantity to measure, units and acceptance rule before running. If no limit exists, report a comparison and leave acceptance open.
 
+[Compare two flights on Lantern 65 Studio](lantern-65-studio/README.md#3-compare-two-simulations). Rescore the supplied MuJoCo and Isaac Sim measurements, then decide whether a shorter recovery deadline requires another run.
+
 ## Choose the simplest useful check
 
 - For a clearance, start with [installed solids and travel](fit.md). For a power budget, a [small calculation](tool-exchange.md#keep-an-export-or-analysis-tied-to-its-inputs) may answer the question.

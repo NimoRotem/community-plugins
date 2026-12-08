@@ -7,6 +7,8 @@ description: Check CAD, KiCad exports, board fit, BOM evidence and simulation re
 
 Identify the requirement, revision, configuration and source files before judging a result. Set `PE_PLUGIN` to the installed root, two directories above this skill directory. Use the [tool exchange guide](../../references/tool-exchange.md) to distinguish native operations, measurements on exports and supplied reports. Choose only the checks that apply.
 
+For the [Lantern 65 Studio example](../../references/lantern-65-studio/README.md), the installed placement table and motion data support an offline review. Distinguish rescoring those samples from running a new flight.
+
 ## Existing projects and exports
 
 - **Two solids.** Prepare the [CAD runtime](../../references/assembly-designs.md#prepare-the-runtime-once). Run `python3 "$PE_PLUGIN/scripts/engineering.py" inspect-step FILE` on each export. Check units, axes, datums, missing bodies and unsupported geometry, then use [assembly-fit](../../references/fit.md). Compare the measured minimum to the requirement even when intersection volume is zero. Inspect the nearest pair and retain failed poses and interference solids. Include required travel, play and tolerance extremes. Identify anything missing from the exported geometry.

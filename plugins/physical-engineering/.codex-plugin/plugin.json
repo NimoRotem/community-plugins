@@ -44,7 +44,7 @@
     "composerIcon": "./assets/icon.svg",
     "defaultPrompt": [
       "Use $engineer-subsystem to revise the enclosure around my PCB and simulate whether the connector is accessible.",
-      "Use $verify-engineering-design to trace this board change, rerun affected simulations and check the results independently.",
+      "Use $verify-engineering-design to compare Lantern 65 Studio’s MuJoCo and Isaac Sim data. Did both recover within 0.90 s?",
       "Use $prepare-engineering-handoff to give mechanical the board revision, fit limits and evidence needed to approve the cover."
     ]
   }

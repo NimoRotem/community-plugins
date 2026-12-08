@@ -2,6 +2,8 @@
 
 Use as much of this workflow as the decision needs. A supplier substitution might need a drawing comparison and one measurement. A new instrument might need mechanical design, a board, firmware timing, thermal analysis, a build plan and bench data. Keep the decision traceable to the same revision across those tools.
 
+The [Lantern 65 Studio walkthrough](lantern-65-studio/README.md) follows one controller from a rib collision through the parts list and into a flight comparison.
+
 ## 1. Establish the requirements
 
 Start with the intended use. Who installs the device, what connects to it, what loads or environments will it see, and how will someone service it? Write down the constraints that would change the design. Use the [brief](brief-template.md) if you need a starting point.

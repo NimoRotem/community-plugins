@@ -2,6 +2,8 @@
 
 A handoff can be a request for one measurement. Use the project's existing notes or `handoff.md`. Link to the exact files and keep the original request alongside the answer. Include only what the recipient needs and may receive. Compare the received files and record names against an independently retained inventory. A missing record can hide an entire dependency even when every remaining hash matches.
 
+[Follow the Studio handoff](lantern-65-studio/README.md) from a board outline through a motor assignment to two independently simulated flights. Decide what to repeat when the board moves.
+
 ## Request and return template
 
 | When | What to write |
