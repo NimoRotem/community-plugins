@@ -1,12 +1,22 @@
 # Lantern 65 Studio
 
-[![Assembled Lantern 65 with the orange PA12 camera canopy, teal guards and populated controller](../../assets/lantern-65-studio.jpg)](../../README.md#lantern-65-studio)
+[![Exploded Studio assembly showing the flight controller, speed controller, camera and battery around the frame](../../assets/lantern-exploded.jpg)](../../assets/lantern-exploded.jpg)
 
 **Can we give the board designer more room and still fit the aircraft?** Start with the four mounting holes. They line up on every option. Now look along the ribs under the board.
 
 This is the December 7 Studio design. The **Rev A** controller has 46 top-side placements, a four-layer board and a shared mount for the camera deck. The November workshop used a 26-placement controller with a different origin and motor map. Keep its measurements with that design.
 
+[Inspect the fit](#1-choose-an-outline) · [Trace the board](#2-trace-a-signal-to-a-physical-location) · [Score the flights](#3-compare-two-simulations) · [Decide what to rerun](#4-rebuild-the-experiment-on-a-design-change)
+
 ## 1. Choose an outline
+
+| Square board | Rounded alternative |
+| --- | --- |
+| [![The red triangle marks one of eight rib clashes](../../assets/lantern-clash.jpg)](../../assets/lantern-clash.jpg) | [![The rounded edge clears the same rib](../../assets/lantern-radius.jpg)](../../assets/lantern-radius.jpg) |
+
+The red wedge shows one collision in section. A section can reveal an overlap, but the nearest surfaces can lie above or below the slice. Use the full solids for the minimum gap.
+
+Before changing the board, check the [blade clearance in the released guard](../../assets/lantern-guard.jpg). The 0.93 mm remaining after allowances clears the 0.80 mm target. Keep that frame fixed while evaluating the board.
 
 Keep the installed board underside centered at the origin. Right is +X, nose is +Y and up is +Z. Hold the frame, component locations and mounting holes fixed. Change only the laminate outline.
 
@@ -22,6 +32,10 @@ The [repository exercise](https://github.com/openai/community-plugins/tree/42d95
 
 ## 2. Trace a signal to a physical location
 
+| Rev A controller | U2 on the top side |
+| --- | --- |
+| [![Four mounting ears around the trimmed, populated board](../../assets/lantern-board.jpg)](../../assets/lantern-board.jpg) | [![Close-up of the ICM-42688-P beside the board edge](../../assets/lantern-u2.jpg)](../../assets/lantern-u2.jpg) |
+
 Find U2 in the [placement and BOM cross-check](placements.csv). This extract joins the released top-side locations and fitted part numbers by reference. The ICM-42688-P sits at (−0.90, −10.20) mm and maps to order code C1850418. Its interrupt signals a new sample. SPI carries the reading. There is one U2 per board and one controller per aircraft. The five-board lot needs five U2s. Keep the 17 order codes separate from the 46 placements per board.
 
 Now follow a command in the other direction. Read the rotations from above.
@@ -32,6 +46,10 @@ Now follow a command in the other direction. Read the rotations from above.
 | PC7 / TIM3 CH2 | M2 · J2.2 | Front right | Clockwise |
 | PC8 / TIM3 CH3 | M3 · J2.3 | Rear left | Clockwise |
 | PC9 / TIM3 CH4 | M4 · J2.4 | Front left | Counterclockwise |
+
+[![KiCad view of the M4 trace and its 0.753 mm copper-to-edge clearance](../../assets/lantern-route.jpg)](../../assets/lantern-route.jpg)
+
+The M4 copper sits **0.753 mm** from the board edge in this revision. That distance answers an electrical layout question. The distance from the board edge to the frame is a separate mechanical check.
 
 The lands send commands to the separate speed controller. Check each channel against the installed corner. A hover alone can hide a wiring mistake. Swapping M2 and M4 in a model copy should fail exactly those two channel checks. Keep the issued wiring table fixed during the fault test.
 
@@ -55,6 +73,10 @@ Each row gives elapsed milliseconds, distance from the 350 mm hover target in mm
 | Time of peak | 4.360 s | 4.360 s |
 | First sustained recovery | 5.026 s | 5.026 s |
 | Recovery from release | 0.926 s | 0.926 s |
+
+[![Distance peaks at 4.360 s. Speed drops below 20 mm/s at 5.026 s, 26 ms after the new deadline.](../../assets/lantern-recovery.svg)](../../assets/lantern-recovery.svg)
+
+The two curves nearly coincide. At 5.000 s both models are within 5.2 mm of the target, but each is still moving at about 21.46 mm/s. Speed is the last condition to pass. The chart zooms in on the crossing. Check the remaining samples through 8.000 s to establish sustained recovery.
 
 Both pass the original 3 s screen and miss the revised 0.90 s deadline by 26 ms. The comparison flags are 5 mm for peak difference and 0.10 s for recovery difference. This exercise rescores measurements. It does not start a simulator.
 

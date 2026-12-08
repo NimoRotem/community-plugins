@@ -167,7 +167,12 @@ When a connector moves, [trace the affected checks](plugins/physical-engineering
 and return the measurements to the board designer. You can also bring STEP
 exports from FreeCAD, Onshape, Altium Designer and other editors.
 
-[Build and test Lantern 65 Studio](docs/media/physical-engineering/lantern-65-studio/README.md).
+**[Lantern 65 Studio](docs/media/physical-engineering/lantern-65-studio/README.md)** pairs a board fit experiment with two simulated flights.
+
+| [CAD fit](docs/media/physical-engineering/lantern-65-studio/fit/README.md) | [KiCad](plugins/physical-engineering/references/lantern-65-studio/README.md#2-trace-a-signal-to-a-physical-location) | [Recovery](docs/media/physical-engineering/lantern-65-studio/README.md#change-the-recovery-requirement) |
+| --- | --- | --- |
+| [<img src="plugins/physical-engineering/assets/lantern-exploded.jpg" width="280" alt="Exploded view of the frame and electronics">](docs/media/physical-engineering/lantern-65-studio/fit/README.md) | [<img src="plugins/physical-engineering/assets/lantern-board.jpg" width="280" alt="Populated Rev A board">](plugins/physical-engineering/references/lantern-65-studio/README.md#2-trace-a-signal-to-a-physical-location) | [<img src="plugins/physical-engineering/assets/lantern-65-studio.jpg" width="280" alt="Assembled Studio aircraft">](docs/media/physical-engineering/lantern-65-studio/README.md#change-the-recovery-requirement) |
+
 All four mounting holes line up, but the square board hits eight places on
 the frame. [Measure three outlines](docs/media/physical-engineering/lantern-65-studio/fit/README.md),
 then trace a command from the released controller to the installed motor.
@@ -176,8 +181,8 @@ in a fresh chat with the plugin installed.
 
 ```text
 Use $verify-engineering-design with Lantern 65 Studio. Plot the MuJoCo
-and Isaac Sim measurements. How long after the disturbance did each
-aircraft stay within all three limits? Would 0.90 seconds be enough?
+and Isaac Sim measurements. How long after the pulse ended did each
+model take to settle within all three limits? Would 0.90 seconds be enough?
 ```
 
 For a smaller bundled exercise, [build Pip](plugins/physical-engineering/references/pip/README.md)

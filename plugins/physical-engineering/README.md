@@ -10,7 +10,12 @@ Design mechanical parts and circuit boards together in Codex. Check how a design
 
 **All four mounting holes line up. Will the board fit?** In the December 7 design, the square board cuts into eight places on the frame. Rounding the corners leaves just **0.558 mm**. The released board clears the frame by **1.600 mm**. The closest print is now the camera deck.
 
-[Follow the Studio walkthrough](references/lantern-65-studio/README.md). Find the gyro among 46 placements, map a motor command to the correct corner, then compare the same disturbance in MuJoCo and Isaac Sim. The installed example includes the motion measurements. Try a 0.90-second recovery deadline and see whether either model still passes.
+| [1. CAD fit](references/lantern-65-studio/README.md#1-choose-an-outline) | [2. PCB](references/lantern-65-studio/README.md#2-trace-a-signal-to-a-physical-location) | [3. Recovery](references/lantern-65-studio/README.md#3-compare-two-simulations) |
+| --- | --- | --- |
+| [![A red wedge marks the board cutting into a rib](assets/lantern-clash.jpg)](assets/lantern-clash.jpg) | [![U2 on the populated Rev A board](assets/lantern-u2.jpg)](assets/lantern-u2.jpg) | [![Distance and speed from the two simulations](assets/lantern-recovery.svg)](assets/lantern-recovery.svg) |
+| Which board clears 0.60 mm? | Where is the gyro? | Do both settle in 0.90 s? |
+
+The installed [Studio walkthrough](references/lantern-65-studio/README.md) includes the placement table and recorded MuJoCo and Isaac Sim measurements. Start without a GPU. Download the STEP exercise from the walkthrough to measure the fit yourself.
 
 ```text
 Use $verify-engineering-design to walk me through Lantern 65 Studio.
@@ -37,7 +42,7 @@ The plugin works directly with Python CAD and KiCad. For FreeCAD, Onshape, Altiu
 1. In Codex Desktop, choose **Add plugin marketplace** if you need the community catalog. Enter `openai/community-plugins` and Git ref `main` for the published version. To fetch only this plugin, enter `.agents/plugins` and `plugins/physical-engineering` on separate lines under **Sparse paths**.
 2. Install **Physical Engineering** from that catalog. Start a new chat in a writable project folder.
 
-For a specific revision, a local checkout or shell commands, see [CLI installation and updates](references/compatibility.md#install-from-the-command-line).
+**Trying a preview?** [Install the commit under review in a temporary profile](references/compatibility.md#try-a-commit-without-replacing-your-catalog). Check for `references/lantern-65-studio/motion.csv` in the installed folder before starting. For a local checkout or shell commands, see [CLI installation and updates](references/compatibility.md#install-from-the-command-line).
 
 <a id="meet-pip"></a>
 

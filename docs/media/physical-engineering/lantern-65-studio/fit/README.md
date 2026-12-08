@@ -4,9 +4,15 @@ Four screws line up on all three boards. Would you keep the extra routing area o
 
 [Download the four STEP solids](outlines.zip) and [save the runner](run.py) in the same folder. If you have the repository, both files are already here. The archive holds the released frame and three bare laminates from the December 7 Studio fit study. Only the **release** outline belongs to the final controller. The square and rounded options explore added laminate without rerouting the board.
 
+| Square edge | Rounded edge |
+| --- | --- |
+| [![One red overlap in section where the square edge cuts a rib](../../../../../plugins/physical-engineering/assets/lantern-clash.jpg)](../../../../../plugins/physical-engineering/assets/lantern-clash.jpg) | [![The rounded board clears the rib](../../../../../plugins/physical-engineering/assets/lantern-radius.jpg)](../../../../../plugins/physical-engineering/assets/lantern-radius.jpg) |
+
+Look for the red wedge. The section shows one rib. The three-dimensional check below counts intersections across the entire frame.
+
 ## Run the comparison
 
-Prepare the plugin’s [CAD runtime](../../../../../plugins/physical-engineering/references/assembly-designs.md#prepare-the-runtime-once). Set `PE_PLUGIN` to the installed Physical Engineering directory. From the folder containing `run.py`, choose a new output location.
+Prepare the plugin’s [CAD runtime](../../../../../plugins/physical-engineering/references/assembly-designs.md#prepare-the-runtime-once). Set `PE_PLUGIN` to the [installed Physical Engineering directory](../../../../../plugins/physical-engineering/references/compatibility.md#install-from-the-command-line). From the folder containing `run.py`, choose a new output location.
 
 ```sh
 export PE_RUNTIME="${PE_RUNTIME:-$HOME/.cache/physical-engineering/runtime}"
@@ -39,3 +45,5 @@ The rounded option now fails. Compare the `inputs` hashes between both sets of r
 The board underside is at the origin. Right is +X, nose is +Y and up is +Z. All dimensions are in millimeters. Apply no extra transform. The 0.800 mm laminates retain the same 67 via bores and four 3 mm mounting holes, with centers at (±18.384776, 0) and (0, ±18.384776).
 
 This exercise checks laminate against frame only. The 1.600 mm gap does not describe the entire assembly. Components, the deck, flexible wiring, fabrication tolerances and motion need their own checks. Changing the outline also requires electrical review before reuse.
+
+**Next, [hand the outline to electrical](../README.md#hand-the-result-to-electrical).** Carry forward the Rev A outline, the four hole locations and the reported minimum gap. Find U2 and M4 on the populated board.
